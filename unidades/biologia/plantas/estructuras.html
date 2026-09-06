@@ -279,6 +279,51 @@
           <li class="flex items-start gap-2"><span class="text-natura-bio mt-0.5">•</span> <strong class="text-white">Paralelinervadas:</strong> venas paralelas, típicas de monocotiledóneas (pasto, maíz).</li>
         </ul>
       </div>
+
+      <p class="text-base leading-relaxed text-natura-silverLight mt-6 mb-5">
+        Las <strong class="text-white">plantas acuáticas</strong> (o hidrófitas) llevaron la adaptación de la hoja al extremo: según cuánto contacto tienen con el agua y el aire, se clasifican en cuatro grupos según su forma de vida.
+      </p>
+
+      <div class="p-5 bg-natura-dark border border-natura-water/20 mb-5">
+        <h3 class="font-heading text-lg font-bold text-white mb-3">Cuatro formas de vida acuática</h3>
+        <ul class="space-y-2 text-sm text-natura-silverDark leading-relaxed">
+          <li class="flex items-start gap-2"><span class="mt-0.5" style="color:#38BDF8;">•</span> <strong class="text-white">Arraigadas emergentes:</strong> las raíces quedan en el barro, pero tallos y hojas se elevan por encima del agua (totora, junco, saeta).</li>
+          <li class="flex items-start gap-2"><span class="mt-0.5" style="color:#38BDF8;">•</span> <strong class="text-white">Hojas flotantes:</strong> ancladas al fondo, con largos pecíolos que llevan las hojas hasta la superficie, con estomas solo en la cara superior (irupé, amapola de agua).</li>
+          <li class="flex items-start gap-2"><span class="mt-0.5" style="color:#38BDF8;">•</span> <strong class="text-white">Flotantes libres:</strong> no se fijan al fondo; muchas tienen raíces colgantes y otras carecen de raíces verdaderas (camalote, salvinia, repollito).</li>
+          <li class="flex items-start gap-2"><span class="mt-0.5" style="color:#38BDF8;">•</span> <strong class="text-white">Sumergidas:</strong> casi toda la planta vive bajo el agua; algunas se arraigan y otras quedan libres (Egeria, gambarrusa, cola de zorro).</li>
+        </ul>
+      </div>
+
+      <!-- VIDEO: infografía de plantas acuáticas -->
+      <div class="bg-natura-dark border border-natura-water/20 mt-6 overflow-hidden">
+        <div class="p-5 pb-2 flex items-center gap-2" style="font-family:'Inter',sans-serif;">
+          <span class="iconify" data-icon="lucide:film" data-width="16" style="color:#38BDF8;"></span>
+          <span class="text-[10px] font-bold uppercase tracking-[0.2em]" style="color:#38BDF8;">Infografía · Plantas acuáticas</span>
+        </div>
+        <div class="p-3">
+          <video
+            id="plantas-acuaticas-video"
+            class="w-full h-auto block rounded"
+            poster="../../../assets/biologia/plantas/plantas-acuaticas-poster.webp"
+            controls muted loop playsinline preload="metadata"
+            aria-label="Infografía animada de plantas acuáticas: clasificación por forma de vida en arraigadas emergentes, hojas flotantes, flotantes libres y sumergidas">
+            <source src="../../../assets/video/plantas-acuaticas-loop.mp4" type="video/mp4">
+            Tu navegador no soporta la reproducción de video.
+          </video>
+        </div>
+        <script>
+          (function(){
+            var v = document.getElementById('plantas-acuaticas-video');
+            if (!v) return;
+            if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              v.play().catch(function(){});
+            }
+          })();
+        </script>
+        <p class="px-5 pb-5 pt-2 text-sm text-natura-silverDark leading-relaxed">
+          Los cuatro grupos de plantas acuáticas según su relación con el agua: arraigadas emergentes, de hojas flotantes, flotantes libres y sumergidas.
+        </p>
+      </div>
     </div>
   </section>
 
