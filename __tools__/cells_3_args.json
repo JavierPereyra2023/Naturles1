@@ -1,0 +1,22 @@
+{
+  "requests": [
+    {
+      "prompt": "Stunning microscopic photograph of a plant cell (eukaryotic), photorealistic style for Argentine secondary school biology. The image shows a single oval plant cell with clearly visible internal structures: a large central vacuole (white/transparent), green chloroplasts distributed around the cell periphery (small oval green organelles), a prominent nucleus with nucleolus, and a thin cell wall surrounding the membrane. BLACK DARK BACKGROUND with subtle bluish tint typical of optical microscopy. WHITE TEXT LABELS IN SPANISH ONLY pointing to structures with thin lines: 'Pared celular' (top, pointing to outer wall), 'Cloroplasto' (right, pointing to green organelle), 'Núcleo' (center, pointing to nucleus), 'Vacuola' (large white central area). Small scale bar at bottom right with '10 µm'. Clean, didactic, scientific aesthetic. NO English text, NO AI-gibberish. Aspect ratio 16:9.",
+      "aspect_ratio": "16:9",
+      "resolution": "1K",
+      "output_file": "plant-cell-microscope_v2.jpg"
+    },
+    {
+      "prompt": "Stunning fluorescence microscopy image of a single living animal cell, photorealistic style for Argentine secondary school biology. The cell shows brightly fluorescent subcellular structures in vivid colors: the nucleus stained bright blue (DAPI-like), mitochondria in green, the endoplasmic reticulum and cytoskeleton in cyan/turquoise, Golgi apparatus in magenta/pink. BLACK BACKGROUND, dramatic fluorescent glow, scientific aesthetic. NO TEXT OVERLAYS, NO LABELS, NO ENGLISH TEXT. NO AI-gibberish. Clean image suitable for educational use. Aspect ratio 16:9.",
+      "aspect_ratio": "16:9",
+      "resolution": "1K",
+      "output_file": "fluorescent-cell_v2.jpg"
+    },
+    {
+      "prompt": "Beautiful photorealistic 3D rendering of a DNA double helix molecule, scientific illustration style for Argentine secondary school biology. The double helix is shown rotating in three-dimensional space with a soft glow effect, clearly showing the twisted ladder structure with sugar-phosphate backbone and the colored base pairs (A-T, G-C) connecting the two strands in the middle. DARK BLUE GRADIENT BACKGROUND with subtle stars/bokeh for depth. Small WHITE TEXT LABELS IN SPANISH ONLY pointing to: 'ADN (ácido desoxirribonucleico)' as main title at top, 'Doble hélice' pointing to the twisted structure, 'Pares de bases (A-T, G-C)' pointing to the rungs of the ladder, 'Azúcar-fosfato' pointing to the outer backbone. Small DNA letters (A, T, G, C) floating subtly in background. NO English text, NO AI-gibberish. Aspect ratio 16:9.",
+      "aspect_ratio": "16:9",
+      "resolution": "1K",
+      "output_file": "dna-helix_v2.jpg"
+    }
+  ]
+}

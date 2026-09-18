@@ -2,8 +2,21 @@
 <html lang="es"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Sistema digestivo — modelo 3D">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Sistema digestivo — modelo 3D">
+    <meta property="og:description" content="Sistema digestivo — modelo 3D">
+    <meta property="og:image" content="/assets/biologia/plantas/rainforest.jpg">
+    <meta property="og:locale" content="es_AR">
+    <meta property="og:site_name" content="Ciencias Naturales · 1° Año">
+    <meta property="og:url" content="/modelo3D-digestivo/sistema-digestivo-3d">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Sistema digestivo — modelo 3D">
+    <meta name="twitter:description" content="Sistema digestivo — modelo 3D">
+    <meta name="twitter:image" content="/assets/biologia/plantas/rainforest.jpg">
 <meta name="theme-color" content="#12161c">
 <title>Sistema digestivo — modelo 3D</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <script type="importmap">
 {
   "imports": {
@@ -121,6 +134,7 @@
 </style>
 </head>
 <body>
+    <main>
 
 <three-d-stage name="sistema-digestivo" background="#12161c"></three-d-stage>
 
@@ -1082,5 +1096,5 @@ window.addEventListener('resize', () => { framedUntil = performance.now() + 500;
 stage.addEventListener('pointerdown', () => { framedUntil = 0; });
 window.__frameFit = (now) => { if (now < framedUntil) frame(); };
 </script>
-
+    </main>
 </body></html>

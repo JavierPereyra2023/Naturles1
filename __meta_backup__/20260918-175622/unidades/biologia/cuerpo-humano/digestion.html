@@ -1,0 +1,795 @@
+﻿<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="El recorrido del alimento desde que entra por la boca hasta que los nutrientes llegan a las células. Un viaje de 7 metros a través del cuerpo.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="La Digestión — Sistema Digestivo | Ciencias Naturales 1°">
+    <meta property="og:description" content="El recorrido del alimento desde que entra por la boca hasta que los nutrientes llegan a las células. Un viaje de 7 metros a través del cuerpo.">
+    <meta property="og:image" content="/assets/biologia/cuerpo-humano/cards/digestion-fotorealista.png">
+    <meta property="og:locale" content="es_AR">
+    <meta property="og:site_name" content="Ciencias Naturales · 1° Año">
+    <meta property="og:url" content="/unidades/biologia/cuerpo-humano/digestion">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="La Digestión — Sistema Digestivo | Ciencias Naturales 1°">
+    <meta name="twitter:description" content="El recorrido del alimento desde que entra por la boca hasta que los nutrientes llegan a las células. Un viaje de 7 metros a través del cuerpo.">
+    <meta name="twitter:image" content="/assets/biologia/cuerpo-humano/cards/digestion-fotorealista.png">
+  <title>La Digestión — Sistema Digestivo | Ciencias Naturales 1°</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            natura: {
+              black: '#080C0A', dark: '#0E1410', gray: '#161C18', mid: '#242C28',
+              silver: '#A8B5AD', silverLight: '#C8D4CC', silverDark: '#5A6B60',
+              green: '#0D9488', greenLight: '#14B8A6', greenDark: '#0F766E',
+              leaf: '#22C55E', water: '#38BDF8', energy: '#3B82F6', bio: '#DC2626',
+            }
+          },
+          fontFamily: {
+            heading: ['Playfair Display', 'Georgia', 'serif'],
+            body: ['Cormorant Garamond', 'Georgia', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    ::selection { background: #DC2626; color: #080C0A; }
+    body { font-family: 'Cormorant Garamond', Georgia, serif; background: #080C0A; color: #D0D8D2; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #080C0A; }
+    ::-webkit-scrollbar-thumb { background: #DC2626; border-radius: 3px; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fadeInUp { animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .delay-100 { animation-delay: 100ms; } .delay-200 { animation-delay: 200ms; }
+    .delay-300 { animation-delay: 300ms; } .delay-400 { animation-delay: 400ms; }
+    .accent-line { width: 60px; height: 3px; background: linear-gradient(90deg, #DC2626, #0D9488); }
+    .content-card { border: 1px solid rgba(255,255,255,0.05); transition: all 0.3s ease; }
+    .content-card:hover { border-color: rgba(220, 38, 38, 0.25); }
+    .highlight-box { border-left: 3px solid #DC2626; background: rgba(220, 38, 38, 0.05); }
+    .highlight-box-warn { border-left: 3px solid #3B82F6; background: rgba(59, 130, 246, 0.05); }
+    .stat-box { transition: all 0.3s ease; border: 1px solid rgba(255,255,255,0.06); }
+    .stat-box:hover { border-color: rgba(220, 38, 38, 0.35); transform: translateY(-2px); }
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.7s cubic-bezier(0.16,1,0.3,1), transform 0.7s cubic-bezier(0.16,1,0.3,1); }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+.search-overlay-input { width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); padding:16px 48px; color:#C8D4CC; font-family:'Inter',sans-serif; font-size:15px; border-radius:8px; outline:none; transition:border-color 0.3s,background 0.3s; }
+.search-overlay-input:focus { border-color:rgba(13,148,136,0.4); background:rgba(255,255,255,0.06); }
+.search-overlay-input::placeholder { color:#5A6B60; }
+.search-overlay-results { margin-top:8px; background:#0E1410; border:1px solid rgba(255,255,255,0.08); border-radius:8px; max-height:380px; overflow-y:auto; display:none; }
+.search-overlay-results.active { display:block; }
+.search-result-item { display:flex; align-items:center; gap:12px; padding:12px 16px; cursor:pointer; font-family:'Inter',sans-serif; font-size:13px; border-bottom:1px solid rgba(255,255,255,0.03); transition:background 0.15s; text-decoration:none; color:#C8D4CC; }
+.search-result-item:last-child { border-bottom:none; }
+.search-result-item:hover { background:rgba(255,255,255,0.04); }
+.sr-unit-badge { font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; padding:2px 8px; border-radius:4px; white-space:nowrap; flex-shrink:0; }
+.sr-name { flex:1; }
+.sr-subhub { font-size:11px; color:#5A6B60; margin-left:auto; }
+.search-no-results { padding:16px; text-align:center; color:#5A6B60; font-family:'Inter',sans-serif; font-size:13px; }
+.gut-model-shell {
+  position: relative; overflow: hidden; border: 1px solid rgba(220,38,38,.25);
+  border-radius: 10px; background: #12161c;
+  box-shadow: 0 24px 70px rgba(0,0,0,.38), 0 0 0 1px rgba(255,255,255,.025) inset;
+}
+.gut-model-frame { display: block; width: 100%; height: 660px; border: 0; background: #12161c; }
+.gut-model-actions {
+  position: absolute; z-index: 10; left: 12px; bottom: 12px;
+  display: flex; gap: 7px; font-family: 'Inter', sans-serif;
+}
+.gut-model-button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 12px;
+  border: 1px solid rgba(255,255,255,.22); border-radius: 6px;
+  background: rgba(10,14,20,.84); color: #f3f7f4; backdrop-filter: blur(12px);
+  font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  cursor: pointer; transition: border-color .2s, background .2s;
+}
+.gut-model-button:hover { border-color: rgba(220,38,38,.75); background: rgba(40,16,20,.94); }
+.gut-model-back { display: none; }
+.gut-model-shell:fullscreen { width: 100vw; height: 100vh; border: 0; border-radius: 0; background: #12161c; }
+.gut-model-shell:fullscreen .gut-model-frame { width: 100%; height: 100%; }
+.gut-model-shell:fullscreen .gut-model-enter { display: none; }
+.gut-model-shell:fullscreen .gut-model-back { display: inline-flex; }
+@media (max-width: 767px) {
+  .gut-model-frame { height: clamp(440px, 62svh, 560px); }
+  .gut-model-actions { left: 10px; bottom: 10px; }
+  .gut-model-button { min-height: 44px; padding: 10px 12px; font-size: 10px; }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  .gut-model-frame { height: clamp(360px, calc(100svh - 96px), 480px); }
+}
+  </style>
+  <link rel="stylesheet" href="../../../assets/backgrounds/backgrounds.css">
+  </head>
+<body class="bg-natura-black text-natura-silver font-body bg-cuerpo-humano">
+<div id="reading-bar" class="fixed top-0 left-0 h-[3px] z-[9999]" style="background:#DC2626;width:0%;transition:width 0.15s ease-out;"></div>
+
+<div id="searchOverlay" class="fixed inset-0 z-[9999]" style="background:rgba(8,12,10,0.94);backdrop-filter:blur(16px);display:none;" onclick="if(event.target===this){this.style.display='none';document.body.style.overflow='';}">
+  <div class="flex items-start justify-center pt-24 px-4">
+    <div class="w-full max-w-lg">
+      <div class="relative">
+        <span class="iconify absolute left-4 top-1/2 -translate-y-1/2 text-natura-silverDark" data-icon="lucide:search" data-width="18"></span>
+        <input type="text" id="globalSearch" class="search-overlay-input" placeholder="Buscar tema... (ej: célula, MRU, fotosíntesis)" autocomplete="off">
+        <button onclick="document.getElementById('searchOverlay').style.display='none';document.body.style.overflow='';" class="absolute right-3 top-1/2 -translate-y-1/2 text-natura-silverDark hover:text-white transition-colors" aria-label="Cerrar búsqueda">
+          <span class="iconify" data-icon="lucide:x" data-width="18"></span>
+        </button>
+      </div>
+      <div class="search-overlay-results" id="searchOverlayResults"></div>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="fixed top-0 left-0 right-0 z-50" style="background: rgba(8,12,10,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.05);">
+  <div class="max-w-7xl mx-auto px-4 md:px-6">
+    <div class="flex items-center justify-between h-14 md:h-16">
+      <div class="flex items-center gap-2 text-xs">
+        <a href="../../../inicio.html" class="text-natura-silverDark hover:text-natura-bio transition-colors flex items-center gap-1">
+          <span class="iconify" data-icon="lucide:home" data-width="14"></span>
+          <span class="hidden sm:inline">Inicio</span>
+        </a>
+        <span class="text-natura-silverDark">/</span>
+        <a href="../../index.html" class="text-natura-silverDark hover:text-natura-bio transition-colors">Biología</a>
+        <span class="text-natura-silverDark">/</span>
+        <a href="index.html" class="text-natura-silverDark hover:text-natura-bio transition-colors">Cuerpo Humano</a>
+        <span class="text-natura-silverDark">/</span>
+        <span class="text-natura-bio font-semibold">Digestión</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="text-[9px] font-bold uppercase tracking-wider bg-natura-bio/15 text-natura-bio px-2.5 py-1 hidden sm:inline">Eje 4 · ESI</span>
+        <a href="index.html" class="text-[11px] font-bold uppercase tracking-wider text-natura-silver hover:text-white transition-colors flex items-center gap-1">
+          <span class="iconify" data-icon="lucide:arrow-left" data-width="14"></span>
+          <span>Volver</span>
+        </a>
+        <button onclick="var s=document.getElementById('searchOverlay');s.style.display='flex';setTimeout(function(){document.getElementById('globalSearch').focus();},100);document.body.style.overflow='hidden';" class="text-natura-silverDark hover:text-white transition-colors" aria-label="Buscar tema" title="Buscar (Ctrl+K)">
+          <span class="iconify" data-icon="lucide:search" data-width="15"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="relative pt-24 pb-10 md:pt-28 md:pb-14 bg-natura-black overflow-hidden">
+  <div class="absolute inset-0 opacity-10">
+    <img src="../../../assets/biologia/cuerpo-humano/cards/digestion-fotorealista.png" alt="" class="w-full h-full object-cover object-right">
+  </div>
+  <div class="absolute inset-0 bg-gradient-to-b from-natura-black via-natura-black/95 to-natura-black"></div>
+  <div class="relative z-10 max-w-7xl mx-auto px-4 md:px-6">
+    <div class="max-w-3xl">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="accent-line"></div>
+        <span class="text-[11px] font-bold uppercase tracking-[0.3em] text-natura-bio">Eje 4 · El Cuerpo Humano</span>
+      </div>
+      <h1 class="font-heading text-4xl md:text-5xl lg:text-6xl font-bold uppercase leading-[1.05] tracking-tight text-white mb-4">
+        La Digestión — <span class="text-natura-bio">Sistema Digestivo</span>
+      </h1>
+      <p class="text-sm md:text-lg text-natura-silver max-w-xl leading-relaxed">
+        El recorrido del alimento desde que entra por la boca hasta que los nutrientes llegan a las células. Un viaje de 7 metros a través del cuerpo.
+      </p>
+      <div class="flex flex-wrap gap-3 mt-6">
+        <span class="text-[11px] font-semibold uppercase tracking-wider bg-natura-bio/10 text-natura-bio px-3 py-1.5 border border-natura-bio/20">Boca</span>
+        <span class="text-[11px] font-semibold uppercase tracking-wider bg-natura-bio/10 text-natura-bio px-3 py-1.5 border border-natura-bio/20">Estómago</span>
+        <span class="text-[11px] font-semibold uppercase tracking-wider bg-natura-bio/10 text-natura-bio px-3 py-1.5 border border-natura-bio/20">Intestinos</span>
+        <span class="text-[11px] font-semibold uppercase tracking-wider bg-natura-bio/10 text-natura-bio px-3 py-1.5 border border-natura-bio/20">Enzimas</span>
+        <span class="text-[11px] font-semibold uppercase tracking-wider bg-natura-bio/10 text-natura-bio px-3 py-1.5 border border-natura-bio/20">Hígado</span>
+        <span class="text-[11px] font-semibold uppercase tracking-wider bg-natura-bio/10 text-natura-bio px-3 py-1.5 border border-natura-bio/20">Páncreas</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DIVIDER -->
+<div class="max-w-7xl mx-auto px-4 md:px-6">
+  <hr class="border-white/5">
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="max-w-7xl mx-auto px-4 md:px-6 py-10 md:py-14">
+  <div class="max-w-4xl mx-auto px-4 md:px-6 py-10 lg:py-14"><div class="lg:flex gap-10">
+  <!-- SIDEBAR TOC -->
+  <aside class="hidden lg:block w-52 flex-shrink-0">
+    <div class="sticky top-24">
+      <h3 class="text-[11px] font-bold uppercase tracking-[0.2em] text-natura-silverDark mb-4" style="font-family: 'Inter', sans-serif;">En esta pagina</h3>
+      <nav class="space-y-0.5">
+          <a href="#funcin-principal" class="toc-link active" data-toc>01. Función Principal</a>
+          <a href="#mecanica-y-quimica" class="toc-link" data-toc>02. Mecánica y Química</a>
+          <a href="#recorrido-del-alimento" class="toc-link" data-toc>03. Recorrido del Alimento</a>
+          <a href="#modelo-3d" class="toc-link" data-toc>· El sistema digestivo en 3D</a>
+          <a href="#rganos-anexos" class="toc-link" data-toc>04. Órganos Anexos</a>
+          <a href="#absorcion" class="toc-link" data-toc>05. La Absorción</a>
+          <a href="#dato-curioso" class="toc-link" data-toc>06. Dato Curioso</a>
+          <a href="#preguntas-para-pensar" class="toc-link" data-toc>07. Preguntas para Pensar</a>
+      </nav>
+    </div>
+  </aside>
+<main class="flex-1 min-w-0 space-y-12">
+
+    <!-- SECTION 1: Función principal -->
+    <section class="animate-fadeInUp" id="funcin-principal">
+      <div class="flex items-center gap-3 mb-5">
+        <span class="font-heading text-2xl font-bold text-natura-bio/40">01</span>
+        <div class="accent-line"></div>
+        <h2 class="font-heading text-xl md:text-2xl font-bold text-white uppercase tracking-tight">Función Principal</h2>
+      </div>
+      <div class="highlight-box p-5 md:p-6">
+        <div class="flex items-start gap-3">
+          <span class="iconify mt-0.5 shrink-0 text-natura-bio" data-icon="lucide:target" data-width="22"></span>
+          <p class="text-sm md:text-lg text-natura-silver leading-relaxed">
+            Transformar los alimentos en nutrientes que las células puedan usar. Sin digestión, no podríamos aprovechar lo que comemos.
+          </p>
+        </div>
+      </div>
+      <p class="mt-4 text-lg text-natura-silverDark leading-relaxed">
+        El sistema digestivo es un tubo de aproximadamente 7 metros de largo que atraviesa el cuerpo desde la boca hasta el ano. En su recorrido, los alimentos son triturados, mezclados con enzimas y ácidos, y descompuestos hasta obtener moléculas pequeñas —como aminoácidos, glucosa y ácidos grasos— que pueden atravesar las paredes del intestino y entrar al torrente sanguíneo. Todo lo que no se digiere ni se absorbe se elimina como materia fecal.
+      </p>
+    </section>
+
+    <!-- SECTION 2: Digestión mecánica y química -->
+    <section class="animate-fadeInUp delay-100" id="mecanica-y-quimica">
+      <div class="flex items-center gap-3 mb-5">
+        <span class="font-heading text-2xl font-bold text-natura-bio/40">02</span>
+        <div class="accent-line"></div>
+        <h2 class="font-heading text-xl md:text-2xl font-bold text-white uppercase tracking-tight">Digestión Mecánica y Química</h2>
+      </div>
+      <p class="text-lg text-natura-silverDark mb-6">Digerir no es una sola cosa: son dos procesos que ocurren <strong class="text-natura-silverLight">al mismo tiempo</strong> a lo largo de todo el tubo digestivo.</p>
+
+      <div class="grid md:grid-cols-2 gap-4 mb-6">
+        <div class="content-card bg-natura-dark p-5 md:p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="iconify text-natura-bio" data-icon="lucide:hammer" data-width="20"></span>
+            <h3 class="font-heading text-sm font-semibold text-white uppercase tracking-wider">Digestión mecánica</h3>
+          </div>
+          <p class="text-sm text-natura-silver leading-relaxed">Es un cambio <strong class="text-natura-silverLight">físico</strong>: el alimento se rompe en trozos más chicos, pero sigue siendo la misma sustancia. La hacen los dientes al masticar, la lengua al mezclar, los movimientos del estómago que baten el contenido y la bilis, que parte las grasas en gotitas diminutas. Su función es <strong class="text-natura-silverLight">aumentar la superficie</strong> para que las enzimas puedan trabajar más rápido: es más fácil disolver azúcar molida que un terrón entero.</p>
+        </div>
+        <div class="content-card bg-natura-dark p-5 md:p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="iconify text-natura-bio" data-icon="lucide:flask-conical" data-width="20"></span>
+            <h3 class="font-heading text-sm font-semibold text-white uppercase tracking-wider">Digestión química</h3>
+          </div>
+          <p class="text-sm text-natura-silver leading-relaxed">Es un cambio <strong class="text-natura-silverLight">químico</strong>: las moléculas grandes de los alimentos se rompen y se transforman en moléculas distintas y mucho más pequeñas. La hacen las <strong class="text-natura-silverLight">enzimas</strong>, sustancias producidas por el cuerpo que aceleran esas reacciones. Cada enzima trabaja sobre un tipo de nutriente y necesita condiciones propias: la pepsina, por ejemplo, solo funciona en el medio muy ácido del estómago.</p>
+        </div>
+      </div>
+
+      <div class="content-card bg-natura-dark rounded-sm overflow-x-auto mb-6" style="border-color:rgba(220,38,38,0.25);">
+        <div class="p-5 pb-3 flex items-center gap-2" style="font-family:'Inter',sans-serif;">
+          <span class="iconify text-natura-bio" data-icon="lucide:table-2" data-width="16"></span>
+          <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-natura-bio">Qué ocurre en cada tramo</span>
+        </div>
+        <table class="w-full text-left border-collapse min-w-[620px]" style="font-family:'Inter',sans-serif;">
+          <thead>
+            <tr class="text-[10px] uppercase tracking-wider text-natura-silverDark">
+              <th class="px-5 py-2 font-semibold border-b border-white/10">Órgano</th>
+              <th class="px-5 py-2 font-semibold border-b border-white/10">Digestión mecánica</th>
+              <th class="px-5 py-2 font-semibold border-b border-white/10">Digestión química</th>
+            </tr>
+          </thead>
+          <tbody class="text-[13px] text-natura-silver">
+            <tr>
+              <td class="px-5 py-3 border-b border-white/5 text-natura-silverLight font-semibold">Boca</td>
+              <td class="px-5 py-3 border-b border-white/5">Los dientes trituran; la lengua mezcla y forma el <strong class="text-natura-silverLight">bolo alimenticio</strong>.</td>
+              <td class="px-5 py-3 border-b border-white/5">La <strong class="text-natura-silverLight">amilasa salival</strong> empieza a romper el almidón en azúcares más simples.</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 border-b border-white/5 text-natura-silverLight font-semibold">Esófago</td>
+              <td class="px-5 py-3 border-b border-white/5">Ondas de <strong class="text-natura-silverLight">peristaltismo</strong> empujan el bolo hacia abajo.</td>
+              <td class="px-5 py-3 border-b border-white/5">No hay: es solo un conducto de paso.</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 border-b border-white/5 text-natura-silverLight font-semibold">Estómago</td>
+              <td class="px-5 py-3 border-b border-white/5">Sus paredes musculares baten el bolo hasta volverlo una papilla: el <strong class="text-natura-silverLight">quimo</strong>.</td>
+              <td class="px-5 py-3 border-b border-white/5">El <strong class="text-natura-silverLight">jugo gástrico</strong> (ácido clorhídrico + pepsina) empieza a digerir las proteínas.</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 border-b border-white/5 text-natura-silverLight font-semibold">Intestino delgado</td>
+              <td class="px-5 py-3 border-b border-white/5">El peristaltismo mezcla y avanza; la <strong class="text-natura-silverLight">bilis</strong> emulsiona las grasas.</td>
+              <td class="px-5 py-3 border-b border-white/5">El <strong class="text-natura-silverLight">jugo pancreático</strong> y el <strong class="text-natura-silverLight">jugo intestinal</strong> terminan de romper glúcidos, proteínas y grasas.</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 text-natura-silverLight font-semibold">Intestino grueso</td>
+              <td class="px-5 py-3">Compacta lo que no se absorbió y forma la materia fecal.</td>
+              <td class="px-5 py-3">Ya no hay enzimas propias: trabaja la <strong class="text-natura-silverLight">microbiota</strong> (bacterias beneficiosas).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="highlight-box p-5">
+        <p class="text-base text-natura-silver leading-relaxed"><strong class="text-natura-silverLight">El peristaltismo</strong> es el movimiento que hace avanzar el alimento: los músculos de la pared del tubo digestivo se contraen y se relajan formando ondas, como cuando apretás un tubo de dentífrico de abajo hacia arriba. Es involuntario y tan eficaz que funciona incluso en contra de la gravedad: un astronauta puede tragar en el espacio, y vos podrías beber agua colgando cabeza abajo.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 3: Recorrido del alimento -->
+    <section class="animate-fadeInUp delay-100" id="recorrido-del-alimento">
+      <div class="flex items-center gap-3 mb-5">
+        <span class="font-heading text-2xl font-bold text-natura-bio/40">03</span>
+        <div class="accent-line"></div>
+        <h2 class="font-heading text-xl md:text-2xl font-bold text-white uppercase tracking-tight">Recorrido del Alimento</h2>
+      </div>
+      <p class="text-lg text-natura-silverDark mb-6">El alimento viaja a través de varios órganos, transformándose en cada etapa. Estos son los pasos del proceso digestivo:</p>
+
+      <!-- Step 1: Boca -->
+      <div class="content-card bg-natura-dark p-5 md:p-6 mb-4">
+        <div class="flex gap-4">
+          <div class="w-8 h-8 bg-natura-bio/15 border border-natura-bio/30 flex items-center justify-center shrink-0">
+            <span class="font-heading text-sm font-bold text-natura-bio">1</span>
+          </div>
+          <div>
+            <h3 class="font-heading text-base font-semibold text-white mb-2">Boca</h3>
+            <p class="text-lg text-natura-silver leading-relaxed">
+              Masticación mecánica. Los dientes trituran el alimento mientras la lengua lo mezcla con saliva. La saliva contiene <strong class="text-natura-silverLight">amilasa</strong>, una enzima que empieza a digerir los carbohidratos. Aquí se forma el <strong class="text-natura-silverLight">bolo alimenticio</strong>, una masa blanda lista para ser tragada. <a href="boca-masticacion.html" class="text-natura-bio underline decoration-dotted underline-offset-2">Ver el detalle: dientes, saliva y amilasa →</a>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Faringe y Esófago -->
+      <div class="content-card bg-natura-dark p-5 md:p-6 mb-4">
+        <div class="flex gap-4">
+          <div class="w-8 h-8 bg-natura-bio/15 border border-natura-bio/30 flex items-center justify-center shrink-0">
+            <span class="font-heading text-sm font-bold text-natura-bio">2</span>
+          </div>
+          <div>
+            <h3 class="font-heading text-base font-semibold text-white mb-2">Faringe y Esófago</h3>
+            <p class="text-lg text-natura-silver leading-relaxed">
+              La faringe es un conducto compartido con el sistema respiratorio; la epiglotis se cierra al tragar para evitar que el alimento pase a la tráquea. El esófago es un tubo muscular que transporta el bolo alimenticio desde la faringe hasta el estómago mediante <strong class="text-natura-silverLight">movimientos peristálticos</strong>: ondas de contracción que empujan el alimento hacia abajo, incluso si estuviéramos cabeza abajo.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Estómago -->
+      <div class="content-card bg-natura-dark p-5 md:p-6 mb-4">
+        <div class="flex gap-4">
+          <div class="w-8 h-8 bg-natura-bio/15 border border-natura-bio/30 flex items-center justify-center shrink-0">
+            <span class="font-heading text-sm font-bold text-natura-bio">3</span>
+          </div>
+          <div>
+            <h3 class="font-heading text-base font-semibold text-white mb-2">Estómago</h3>
+            <p class="text-lg text-natura-silver leading-relaxed">
+              Es una bolsa muscular con forma de «J» que produce <strong class="text-natura-silverLight">jugos gástricos</strong> (ácido clorhídrico y enzimas como la pepsina). Su pH es muy ácido (~2), lo que mata bacterias y ayuda a descomponer las proteínas. El alimento se mezcla durante 2 a 4 horas y se transforma en una pasta semilíquida llamada <strong class="text-natura-silverLight">quimo</strong>. La mucosa del estómago secreta moco para protegerse de su propio ácido.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: Intestino Delgado -->
+      <div class="content-card bg-natura-dark p-5 md:p-6 mb-4">
+        <div class="flex gap-4">
+          <div class="w-8 h-8 bg-natura-bio/15 border border-natura-bio/30 flex items-center justify-center shrink-0">
+            <span class="font-heading text-sm font-bold text-natura-bio">4</span>
+          </div>
+          <div>
+            <h3 class="font-heading text-base font-semibold text-white mb-2">Intestino Delgado (~6 metros)</h3>
+            <p class="text-lg text-natura-silver leading-relaxed">
+              Es la parte más larga del tubo digestivo. Se divide en tres partes: duodeno, yeyuno e íleon. Aquí ocurre la mayor parte de la digestión química y la <strong class="text-natura-silverLight">absorción de nutrientes</strong>. Su interior está cubierto de millones de vellosidades intestinales que, como diminutos dedos, aumentan enormemente la superficie de absorción. Los nutrientes pasan desde el intestino hacia la sangre y la linfa. Aquí también actúan los jugos del páncreas y la bilis del hígado.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 5: Intestino Grueso -->
+      <div class="content-card bg-natura-dark p-5 md:p-6 mb-4">
+        <div class="flex gap-4">
+          <div class="w-8 h-8 bg-natura-bio/15 border border-natura-bio/30 flex items-center justify-center shrink-0">
+            <span class="font-heading text-sm font-bold text-natura-bio">5</span>
+          </div>
+          <div>
+            <h3 class="font-heading text-base font-semibold text-white mb-2">Intestino Grueso (~1.5 metros)</h3>
+            <p class="text-lg text-natura-silver leading-relaxed">
+              Más ancho que el delgado pero más corto. Su función principal es absorber agua y sales minerales de los restos no digeridos, compactándolos para formar las <strong class="text-natura-silverLight">heces</strong>. También alberga la flora intestinal, billones de bacterias beneficiosas que ayudan a sintetizar vitaminas (como la vitamina K) y protegen contra microorganismos dañinos.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 6: Recto y Ano -->
+      <div class="content-card bg-natura-dark p-5 md:p-6">
+        <div class="flex gap-4">
+          <div class="w-8 h-8 bg-natura-bio/15 border border-natura-bio/30 flex items-center justify-center shrink-0">
+            <span class="font-heading text-sm font-bold text-natura-bio">6</span>
+          </div>
+          <div>
+            <h3 class="font-heading text-base font-semibold text-white mb-2">Recto y Ano</h3>
+            <p class="text-lg text-natura-silver leading-relaxed">
+              Etapa final del recorrido. El recto almacena las heces hasta que son eliminadas al exterior a través del ano mediante un proceso llamado <strong class="text-natura-silverLight">egestión</strong> o defecación. Este paso es controlado por esfínteres voluntarios e involuntarios.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANIMACIÓN: el viaje del alimento -->
+      <div class="content-card bg-natura-dark rounded-sm mt-6 overflow-hidden" style="border-color:rgba(220,38,38,0.25);">
+        <div class="p-5 pb-2 flex items-center gap-2" style="font-family:'Inter',sans-serif;">
+          <span class="iconify text-natura-bio" data-icon="lucide:route" data-width="16"></span>
+          <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-natura-bio">Animación · El viaje completo del alimento (~30 horas en la vida real)</span>
+        </div>
+        <div class="px-5">
+          <svg id="digSvg" viewBox="0 0 640 430" class="w-full max-w-lg mx-auto" role="img" aria-label="Animación del recorrido del alimento por el tubo digestivo">
+            <!-- órganos de fondo -->
+            <circle cx="140" cy="40" r="14" fill="none" stroke="rgba(200,212,204,0.35)" stroke-width="2"/>
+            <line x1="150" y1="52" x2="150" y2="140" stroke="rgba(220,38,38,0.25)" stroke-width="10" stroke-linecap="round"/>
+            <path d="M150 138 C143 196 188 224 240 212 C284 201 284 158 256 148 C233 140 165 134 150 138 Z" fill="rgba(220,38,38,0.13)" stroke="rgba(220,38,38,0.55)" stroke-width="1.5"/>
+            <path d="M250 218 C290 235 220 250 230 270 C240 292 320 270 330 290 C340 312 230 305 240 325 C250 345 350 330 360 310" fill="none" stroke="rgba(244,114,182,0.35)" stroke-width="14" stroke-linecap="round"/>
+            <path d="M428 338 L428 252 Q428 240 416 240 L184 240 Q172 240 172 252 L172 340 C172 364 206 372 232 378 L246 390" fill="none" stroke="rgba(220,38,38,0.3)" stroke-width="18" stroke-linecap="round"/>
+            <!-- etiquetas de etapas -->
+            <text id="digL0" x="108" y="30" fill="#5A6B60" font-size="11" font-family="Inter,sans-serif" text-anchor="end" font-weight="700">1 · BOCA</text>
+            <text id="digL1" x="130" y="105" fill="#5A6B60" font-size="11" font-family="Inter,sans-serif" text-anchor="end" font-weight="700">2 · ESÓFAGO</text>
+            <text id="digL2" x="305" y="185" fill="#5A6B60" font-size="11" font-family="Inter,sans-serif" font-weight="700">3 · ESTÓMAGO</text>
+            <text id="digL3" x="385" y="290" fill="#5A6B60" font-size="11" font-family="Inter,sans-serif" font-weight="700">4 · I. DELGADO</text>
+            <text id="digL4" x="450" y="260" fill="#5A6B60" font-size="11" font-family="Inter,sans-serif" font-weight="700">5 · I. GRUESO</text>
+            <text id="digL5" x="262" y="400" fill="#5A6B60" font-size="11" font-family="Inter,sans-serif" font-weight="700">6 · RECTO Y ANO</text>
+            <!-- camino del bolo (invisible) -->
+            <path id="digPath" d="M140 40 L150 140 C148 195 190 220 240 210 C290 235 220 250 230 270 C240 292 320 270 330 290 C340 312 230 305 240 325 C250 345 350 330 360 310 C390 300 425 315 428 335 L428 252 Q428 240 416 240 L184 240 Q172 240 172 252 L172 340 C172 364 206 372 232 378 L246 390" fill="none" stroke="none"/>
+            <!-- el alimento -->
+            <circle id="digBolo" r="9" fill="#F59E0B"/>
+            <text id="digBoloLabel" x="0" y="0" fill="#F59E0B" font-size="10" font-family="Inter,sans-serif" font-weight="700">bolo</text>
+          </svg>
+        </div>
+        <p class="px-5 pb-5 pt-2 text-base text-natura-silver leading-relaxed">
+          Seguí la pelotita: entra como <strong class="text-natura-silverLight">bolo alimenticio</strong>, en el estómago se convierte en <strong class="text-natura-silverLight">quimo</strong>, en el intestino delgado entrega sus <strong class="text-natura-silverLight">nutrientes</strong> a la sangre (por eso se achica) y lo que queda pierde agua en el intestino grueso hasta ser eliminado como <strong class="text-natura-silverLight">desechos</strong>.
+        </p>
+      </div>
+      <script>
+      (function(){
+        var path = document.getElementById('digPath');
+        if (!path || !path.getTotalLength) return;
+        var bolo = document.getElementById('digBolo');
+        var boloLabel = document.getElementById('digBoloLabel');
+        var L = path.getTotalLength();
+        var labels = ['digL0','digL1','digL2','digL3','digL4','digL5'].map(function(id){ return document.getElementById(id); });
+        // [fin de etapa, índice de etiqueta, nombre del alimento, radio, color]
+        var stages = [
+          [0.04, 0, 'bolo',      9, '#F59E0B'],
+          [0.16, 1, 'bolo',      9, '#F59E0B'],
+          [0.30, 2, 'quimo',     8, '#D97706'],
+          [0.62, 3, 'nutrientes',6, '#EAB308'],
+          [0.90, 4, 'desechos',  7, '#92664A'],
+          [1.01, 5, 'desechos',  7, '#7C5A42']
+        ];
+        var DUR = 16; // segundos por vuelta
+        function frame(ms) {
+          var f = (ms / 1000 % DUR) / DUR;
+          var p = path.getPointAtLength(f * L);
+          bolo.setAttribute('cx', p.x.toFixed(1));
+          bolo.setAttribute('cy', p.y.toFixed(1));
+          boloLabel.setAttribute('x', (p.x + 14).toFixed(1));
+          boloLabel.setAttribute('y', (p.y - 10).toFixed(1));
+          var st = stages[0];
+          for (var i = 0; i < stages.length; i++) { if (f < stages[i][0]) { st = stages[i]; break; } }
+          bolo.setAttribute('r', st[3]);
+          bolo.setAttribute('fill', st[4]);
+          boloLabel.textContent = st[2];
+          boloLabel.setAttribute('fill', st[4]);
+          labels.forEach(function(el, idx){ el.setAttribute('fill', idx === st[1] ? '#DC2626' : '#5A6B60'); });
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      })();
+      </script>
+    </section>
+
+    <!-- MODELO 3D INTERACTIVO -->
+    <section class="animate-fadeInUp delay-200" id="modelo-3d">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="iconify text-natura-bio" data-icon="lucide:box" data-width="24"></span>
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-natura-bio mb-1" style="font-family:'Inter',sans-serif;">Laboratorio interactivo</p>
+          <h2 class="font-heading text-lg md:text-xl font-bold text-white">El sistema digestivo en 3D</h2>
+        </div>
+      </div>
+      <div class="accent-line mb-5"></div>
+      <p class="text-base text-natura-silver mb-4 leading-relaxed">Girá el modelo con el dedo o el mouse para verlo desde cualquier ángulo y tocá un órgano para que aparezca su nombre. Fijate en los detalles que distinguen este modelo de un dibujo esquemático: el estómago tiene forma de <strong class="text-natura-silverLight">«J»</strong> y está a la izquierda, el <strong class="text-natura-silverLight">duodeno</strong> forma una «C» que abraza la cabeza del páncreas, y el intestino grueso rodea al delgado como un marco, con sus <strong class="text-natura-silverLight">haustras</strong> (los abultamientos) y sus colgajos de grasa: por eso se distingue de un vistazo del intestino delgado.</p>
+      <p class="mb-5 border-l-2 border-natura-bio/60 pl-3 text-xs leading-relaxed text-natura-silverDark" style="font-family:'Inter',sans-serif;">
+        <strong class="text-natura-bio">Cómo usarlo:</strong> con <em>Recorrido</em> se enciende el viaje del bolo alimenticio —vas viendo el peristaltismo tramo por tramo y una ficha explica qué ocurre en cada etapa—; con <em>Ver por dentro</em> los órganos se vuelven transparentes y aparecen los de atrás, como el páncreas; con <em>Órganos anexos</em> se ocultan hígado, vesícula y páncreas para ver el tubo digestivo completo.
+      </p>
+      <div class="gut-model-shell" id="gutModelShell">
+        <div class="gut-model-actions">
+          <button type="button" class="gut-model-button gut-model-enter" id="gutModelEnter" aria-controls="gutModelFrame" aria-expanded="false">
+            <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+            Pantalla completa
+          </button>
+          <button type="button" class="gut-model-button gut-model-back" id="gutModelBack" aria-controls="gutModelFrame">
+            <span class="iconify" data-icon="lucide:arrow-left" data-width="14"></span>
+            Volver a la página
+          </button>
+        </div>
+        <iframe
+          class="gut-model-frame"
+          id="gutModelFrame"
+          src="../../../modelo3D-digestivo/sistema-digestivo-3d.html?v=20260811d"
+          title="Modelo 3D interactivo del sistema digestivo humano"
+          loading="lazy"
+          allow="fullscreen"
+        ></iframe>
+      </div>
+    </section>
+
+    <!-- SECTION 4: Órganos anexos -->
+    <section class="animate-fadeInUp delay-200" id="rganos-anexos">
+      <div class="flex items-center gap-3 mb-5">
+        <span class="font-heading text-2xl font-bold text-natura-bio/40">04</span>
+        <div class="accent-line"></div>
+        <h2 class="font-heading text-xl md:text-2xl font-bold text-white uppercase tracking-tight">Órganos Anexos</h2>
+      </div>
+      <p class="text-lg text-natura-silverDark mb-6">No forman parte del tubo digestivo, pero producen sustancias esenciales para la digestión que vuelcan en el intestino delgado.</p>
+
+      <div class="grid md:grid-cols-3 gap-4">
+        <!-- Hígado -->
+        <div class="content-card bg-natura-dark p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="iconify text-natura-leaf" data-icon="lucide:flask-conical" data-width="20"></span>
+            <h3 class="font-heading text-sm font-semibold text-white uppercase tracking-wider">Hígado</h3>
+          </div>
+          <p class="text-sm text-natura-silver leading-relaxed">
+            Produce la <strong class="text-natura-silverLight">bilis</strong>, un líquido amarillo-verdoso que ayuda a emulsionar y digerir las grasas. Es el órgano interno más grande del cuerpo y cumple más de 500 funciones, incluyendo almacenar vitaminas y eliminar toxinas de la sangre.
+          </p>
+        </div>
+
+        <!-- Vesícula Biliar -->
+        <div class="content-card bg-natura-dark p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="iconify text-natura-leaf" data-icon="lucide:package" data-width="20"></span>
+            <h3 class="font-heading text-sm font-semibold text-white uppercase tracking-wider">Vesícula Biliar</h3>
+          </div>
+          <p class="text-sm text-natura-silver leading-relaxed">
+            Pequeña bolsa en forma de pera ubicada debajo del hígado. Almacena y concentra la bilis producida por el hígado y la libera en el duodeno cuando comemos alimentos grasos para facilitar su digestión.
+          </p>
+        </div>
+
+        <!-- Páncreas -->
+        <div class="content-card bg-natura-dark p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="iconify text-natura-leaf" data-icon="lucide:test-tubes" data-width="20"></span>
+            <h3 class="font-heading text-sm font-semibold text-white uppercase tracking-wider">Páncreas</h3>
+          </div>
+          <p class="text-sm text-natura-silver leading-relaxed">
+            Glándula alargada que cumple dos funciones. Por un lado produce el <strong class="text-natura-silverLight">jugo pancreático</strong> con enzimas que digieren proteínas, grasas y carbohidratos. Por el otro produce hormonas como la <strong class="text-natura-silverLight">insulina</strong>, que regula el nivel de glucosa en sangre.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: La absorción -->
+    <section class="animate-fadeInUp delay-300" id="absorcion">
+      <div class="flex items-center gap-3 mb-5">
+        <span class="font-heading text-2xl font-bold text-natura-bio/40">05</span>
+        <div class="accent-line"></div>
+        <h2 class="font-heading text-xl md:text-2xl font-bold text-white uppercase tracking-tight">La Absorción: de la comida a la sangre</h2>
+      </div>
+
+      <div class="highlight-box p-5 md:p-6 mb-6">
+        <p class="text-sm md:text-lg text-natura-silver leading-relaxed">Digerir no alcanza. Los nutrientes ya rotos todavía están <strong class="text-white">dentro del tubo digestivo</strong>, que técnicamente es un conducto que atraviesa el cuerpo: aún no entraron a él. La <strong class="text-white">absorción</strong> es el paso de esos nutrientes desde el interior del intestino hacia la sangre, y ocurre casi por completo en el <strong class="text-white">intestino delgado</strong>.</p>
+      </div>
+
+      <p class="text-base text-natura-silver mb-4 leading-relaxed">Para absorber hace falta superficie, y el intestino resolvió el problema plegándose tres veces: la pared forma pliegues, cada pliegue está cubierto de <strong class="text-natura-silverLight">vellosidades</strong> (unos 6 millones de proyecciones con forma de dedo), y cada célula de la vellosidad tiene a su vez <strong class="text-natura-silverLight">microvellosidades</strong>. El resultado es una superficie de absorción enorme dentro de un tubo de apenas 6 metros.</p>
+
+      <p class="text-base text-natura-silver mb-6 leading-relaxed">Dentro de cada vellosidad hay dos redes de transporte esperando: una <strong class="text-natura-silverLight">red de capilares sanguíneos</strong> y un <strong class="text-natura-silverLight">vaso quilífero</strong> (un vaso linfático central). No todos los nutrientes viajan por el mismo camino.</p>
+
+      <!-- DIAGRAMA: absorción en las vellosidades -->
+      <div class="content-card bg-natura-dark rounded-sm overflow-hidden mb-6" style="border-color:rgba(220,38,38,0.25);">
+        <div class="p-5 pb-2 flex items-center gap-2" style="font-family:'Inter',sans-serif;">
+          <span class="iconify text-natura-bio" data-icon="lucide:git-fork" data-width="16"></span>
+          <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-natura-bio">Diagrama · Vellosidades intestinales</span>
+        </div>
+        <div class="px-5">
+          <svg viewBox="0 0 640 420" class="w-full max-w-2xl mx-auto" role="img" aria-label="Corte de la pared del intestino delgado con cuatro vellosidades. En la luz del intestino hay nutrientes ya digeridos. Dentro de cada vellosidad hay una red de capilares sanguíneos y un vaso quilífero central. La glucosa y los aminoácidos pasan a los capilares y viajan por la vena porta hasta el hígado; las grasas pasan al vaso quilífero y viajan por el sistema linfático.">
+            <text x="16" y="26" fill="#C8D4CC" font-size="11" font-family="Inter,sans-serif" font-weight="700">LUZ DEL INTESTINO</text>
+            <text x="16" y="40" fill="#7E9188" font-size="10" font-family="Inter,sans-serif">nutrientes ya digeridos</text>
+
+            <!-- leyenda -->
+            <circle cx="478" cy="24" r="5" fill="#34D399"/>
+            <text x="492" y="28" fill="#7E9188" font-size="10" font-family="Inter,sans-serif">glucosa · aminoácidos</text>
+            <circle cx="478" cy="46" r="5" fill="#FBBF24"/>
+            <text x="492" y="50" fill="#7E9188" font-size="10" font-family="Inter,sans-serif">grasas</text>
+
+            <!-- nutrientes en la luz -->
+            <g fill="#34D399">
+              <circle cx="90" cy="66" r="5"/><circle cx="150" cy="84" r="5"/><circle cx="212" cy="62" r="5"/>
+              <circle cx="268" cy="86" r="5"/><circle cx="326" cy="64" r="5"/><circle cx="384" cy="84" r="5"/>
+              <circle cx="440" cy="70" r="5"/><circle cx="118" cy="96" r="5"/><circle cx="356" cy="96" r="5"/>
+            </g>
+            <g fill="#FBBF24">
+              <circle cx="182" cy="94" r="5"/><circle cx="300" cy="70" r="5"/><circle cx="414" cy="94" r="5"/>
+            </g>
+
+            <!-- vellosidades -->
+            <g fill="#6B3A3F" stroke="#E9A9A0" stroke-width="2.2">
+              <path d="M84 250 C81 172 87 114 110 106 C133 114 139 172 136 250 Z"/>
+              <path d="M189 250 C186 172 192 114 215 106 C238 114 244 172 241 250 Z"/>
+              <path d="M294 250 C291 172 297 114 320 106 C343 114 349 172 346 250 Z"/>
+              <path d="M399 250 C396 172 402 114 425 106 C448 114 454 172 451 250 Z"/>
+            </g>
+            <!-- vasos quilíferos -->
+            <g stroke="#E6F0EA" stroke-width="7" stroke-linecap="round" opacity=".72">
+              <path d="M110 244 V136"/><path d="M215 244 V136"/><path d="M320 244 V136"/><path d="M425 244 V136"/>
+            </g>
+            <!-- capilares -->
+            <g stroke="#EF4444" stroke-width="3" fill="none">
+              <path d="M98 246 C95 174 101 132 110 128 C119 132 125 174 122 246"/>
+              <path d="M203 246 C200 174 206 132 215 128 C224 132 230 174 227 246"/>
+              <path d="M308 246 C305 174 311 132 320 128 C329 132 335 174 332 246"/>
+              <path d="M413 246 C410 174 416 132 425 128 C434 132 440 174 437 246"/>
+            </g>
+
+            <!-- pared del intestino -->
+            <rect x="30" y="250" width="580" height="86" fill="#4A2A2E"/>
+            <path d="M30 250 H610" stroke="#E9A9A0" stroke-width="2.2" fill="none"/>
+
+            <!-- vía sanguínea -->
+            <rect x="40" y="266" width="536" height="20" rx="10" fill="rgba(239,68,68,0.28)" stroke="#EF4444" stroke-width="1.4"/>
+            <polygon points="596,276 574,265 574,287" fill="#EF4444"/>
+            <text x="308" y="280" fill="#F5D0D0" font-size="10" font-family="Inter,sans-serif" text-anchor="middle" font-weight="700">RED DE CAPILARES → VENA PORTA</text>
+
+            <!-- vía linfática -->
+            <rect x="40" y="300" width="536" height="20" rx="10" fill="rgba(230,240,234,0.16)" stroke="#C8D4CC" stroke-width="1.4"/>
+            <polygon points="596,310 574,299 574,321" fill="#C8D4CC"/>
+            <text x="308" y="314" fill="#D8E2DC" font-size="10" font-family="Inter,sans-serif" text-anchor="middle" font-weight="700">VASOS LINFÁTICOS</text>
+
+            <!-- etiquetas -->
+            <g stroke="#4E6058" stroke-width="1.2" fill="none">
+              <path d="M446 126 L488 116"/>
+              <path d="M437 180 L488 172"/>
+              <path d="M425 216 L488 224"/>
+            </g>
+            <g fill="#93A99D">
+              <circle cx="446" cy="126" r="3"/><circle cx="437" cy="180" r="3"/><circle cx="425" cy="216" r="3"/>
+            </g>
+            <text x="494" y="112" fill="#C8D4CC" font-size="11" font-family="Inter,sans-serif" font-weight="700">VELLOSIDAD</text>
+            <text x="494" y="126" fill="#C8D4CC" font-size="11" font-family="Inter,sans-serif" font-weight="700">INTESTINAL</text>
+            <text x="494" y="168" fill="#EF4444" font-size="11" font-family="Inter,sans-serif" font-weight="700">CAPILARES</text>
+            <text x="494" y="182" fill="#EF4444" font-size="11" font-family="Inter,sans-serif" font-weight="700">SANGUÍNEOS</text>
+            <text x="494" y="222" fill="#D8E2DC" font-size="11" font-family="Inter,sans-serif" font-weight="700">VASO</text>
+            <text x="494" y="236" fill="#D8E2DC" font-size="11" font-family="Inter,sans-serif" font-weight="700">QUILÍFERO</text>
+
+            <!-- destinos -->
+            <circle cx="20" cy="364" r="5" fill="#34D399"/>
+            <text x="34" y="368" fill="#A8B5AD" font-size="10" font-family="Inter,sans-serif">Glucosa y aminoácidos → capilares → VENA PORTA → HÍGADO → resto del cuerpo</text>
+            <circle cx="20" cy="386" r="5" fill="#FBBF24"/>
+            <text x="34" y="390" fill="#A8B5AD" font-size="10" font-family="Inter,sans-serif">Grasas → vaso quilífero → SISTEMA LINFÁTICO → desembocan en la sangre cerca del corazón</text>
+            <text x="320" y="412" fill="#5A6B60" font-size="10" font-family="Inter,sans-serif" text-anchor="middle">unos 6 millones de vellosidades multiplican la superficie de absorción</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="content-card bg-natura-dark p-5">
+          <h3 class="font-heading text-sm font-semibold text-white uppercase tracking-wider mb-3">Primera parada: el hígado</h3>
+          <p class="text-sm text-natura-silver leading-relaxed">La sangre que sale del intestino no va directo al corazón: primero pasa por el hígado a través de la <strong class="text-natura-silverLight">vena porta</strong>. Allí se controla la cantidad de glucosa, se almacenan reservas y se neutralizan sustancias tóxicas. Recién después los nutrientes salen a repartirse por todo el cuerpo mediante el <a href="circulacion.html#que-transporta-la-sangre" class="text-natura-bio underline decoration-dotted underline-offset-2">sistema circulatorio</a>.</p>
+        </div>
+        <div class="content-card bg-natura-dark p-5">
+          <h3 class="font-heading text-sm font-semibold text-white uppercase tracking-wider mb-3">Lo que absorbe el intestino grueso</h3>
+          <p class="text-sm text-natura-silver leading-relaxed">Cuando el material llega al intestino grueso ya casi no quedan nutrientes. Allí se absorben principalmente <strong class="text-natura-silverLight">agua y sales minerales</strong>, y por eso el contenido se va compactando. La <strong class="text-natura-silverLight">microbiota</strong> que vive en él fabrica algunas vitaminas (como la K y varias del grupo B) que también se absorben. Si el material avanza demasiado rápido, no da tiempo a absorber el agua: eso es la diarrea.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: Dato curioso -->
+    <section class="animate-fadeInUp delay-300" id="dato-curioso">
+      <div class="flex items-center gap-3 mb-5">
+        <span class="font-heading text-2xl font-bold text-natura-bio/40">06</span>
+        <div class="accent-line"></div>
+        <h2 class="font-heading text-xl md:text-2xl font-bold text-white uppercase tracking-tight">Dato Curioso</h2>
+      </div>
+      <div class="stat-box bg-natura-dark p-6 md:p-8 text-center">
+        <div class="flex items-center justify-center gap-2 mb-2">
+          <span class="iconify text-natura-bio" data-icon="lucide:maximize" data-width="24"></span>
+          <span class="font-heading text-4xl md:text-5xl font-bold text-natura-bio">200 m²</span>
+        </div>
+        <p class="text-sm text-natura-silver max-w-lg mx-auto leading-relaxed">
+          Las vellosidades intestinales del intestino delgado aumentan la superficie de absorción. Si las estiráramos todas, cubrirían una <strong class="text-natura-silverLight">cancha de tenis completa</strong> (aproximadamente 200 metros cuadrados). Sin ellas, el intestino tendría una superficie 600 veces menor y la absorción de nutrientes sería ineficiente.
+        </p>
+      </div>
+    </section>
+
+    <!-- SECTION 7: Preguntas para pensar -->
+    <section class="animate-fadeInUp delay-400" id="preguntas-para-pensar">
+      <div class="flex items-center gap-3 mb-5">
+        <span class="font-heading text-2xl font-bold text-natura-bio/40">07</span>
+        <div class="accent-line"></div>
+        <h2 class="font-heading text-xl md:text-2xl font-bold text-white uppercase tracking-tight">Preguntas para Pensar</h2>
+      </div>
+      <div class="space-y-3">
+        <div class="highlight-box-warn p-4 md:p-5">
+          <p class="text-lg text-natura-silver leading-relaxed">
+            <span class="font-semibold text-natura-energy">¿Por qué es importante masticar bien los alimentos?</span> — La digestión comienza en la boca. Una buena masticación tritura los alimentos en partículas pequeñas, facilita la acción de las enzimas y evita sobrecargar el estómago. Además, al comer despacio, el cerebro tiene tiempo de registrar la sensación de saciedad.
+          </p>
+        </div>
+        <div class="highlight-box-warn p-4 md:p-5">
+          <p class="text-lg text-natura-silver leading-relaxed">
+            <span class="font-semibold text-natura-energy">¿Qué pasaría si no tuviéramos ácido en el estómago?</span> — Sin el ácido clorhídrico, muchas bacterias sobrevivirían y causarían infecciones. Las proteínas no se descompondrían correctamente y la pepsina (la enzima que las digiere) no se activaría, ya que necesita un ambiente ácido para funcionar.
+          </p>
+        </div>
+        <div class="highlight-box-warn p-4 md:p-5">
+          <p class="text-lg text-natura-silver leading-relaxed">
+            <span class="font-semibold text-natura-energy">¿Qué relación hay entre el intestino delgado y el sistema circulatorio?</span> — Los nutrientes absorbidos en el intestino delgado pasan a los capilares sanguíneos que lo rodean. Desde allí, la sangre los transporta a todas las células del cuerpo. Sin el sistema circulatorio, los nutrientes jamás llegarían a su destino.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- NAVIGATION -->
+    <div class="flex items-center justify-between pt-8 border-t border-white/5">
+      <div></div>
+      <a href="index.html" class="text-[11px] font-bold uppercase tracking-wider text-natura-silverDark hover:text-natura-bio transition-colors">
+        <span class="iconify" data-icon="lucide:layout-grid" data-width="16"></span>
+        <span class="ml-1">Todos los sistemas</span>
+      </a>
+      <a href="circulacion.html" class="flex items-center gap-2 text-natura-silver hover:text-natura-bio transition-colors group">
+        <span class="text-[11px] font-semibold uppercase tracking-wider">Circulación</span>
+        <span class="iconify group-hover:translate-x-1 transition-transform" data-icon="lucide:arrow-right" data-width="16"></span>
+      </a>
+    </div>
+
+  </main></div></div>
+</div>
+
+<!-- FOOTER -->
+<footer class="relative py-8 bg-natura-black border-t border-white/5 mt-8">
+  <div class="max-w-7xl mx-auto px-4 md:px-6">
+    <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <div class="w-6 h-6 bg-natura-bio flex items-center justify-center rounded-sm">
+          <span class="iconify text-natura-black" data-icon="lucide:heart-pulse" data-width="14"></span>
+        </div>
+        <span class="font-heading font-bold text-sm tracking-wider text-white uppercase">Cs. Naturales</span>
+        <span class="text-[11px] text-natura-silverDark ml-2">1° Año</span>
+      </div>
+      <div class="flex items-center gap-6">
+        <a href="../../../inicio.html" class="text-[11px] uppercase tracking-wider text-natura-silverDark hover:text-natura-bio transition-colors">Inicio</a>
+        <a href="../../index.html" class="text-[11px] uppercase tracking-wider text-natura-silverDark hover:text-natura-bio transition-colors">Biología</a>
+        <a href="../../../esi.html" class="text-[11px] uppercase tracking-wider text-natura-silverDark hover:text-natura-bio transition-colors">ESI</a>
+        <span class="text-[11px] uppercase tracking-wider text-natura-silverDark">Prof. Pereyra, Javier</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){var b=document.getElementById('reading-bar');if(!b)return;function u(){var t=document.documentElement,h=t.scrollHeight-t.clientHeight;if(h<=0)return;b.style.width=Math.min(100,Math.round(window.scrollY/h*100))+'%';}window.addEventListener('scroll',u,{passive:true});u();})();
+</script>
+<script>
+(function(){
+  var els = document.querySelectorAll('section');
+  if (!els.length) return;
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting) { e.target.classList.add('visible'); }
+    });
+  }, { threshold: 0.12 });
+  els.forEach(function(el){ el.classList.remove('animate-fadeInUp','delay-100','delay-200'); el.classList.add('reveal'); obs.observe(el); });
+})();
+</script>
+<script>
+(function(){
+  var shell = document.getElementById('gutModelShell');
+  var enter = document.getElementById('gutModelEnter');
+  var back = document.getElementById('gutModelBack');
+  if(!shell || !enter || !back) return;
+
+  function syncFullscreenState(){
+    var expanded = document.fullscreenElement === shell || document.webkitFullscreenElement === shell;
+    enter.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  }
+
+  enter.addEventListener('click', function(){
+    if(shell.requestFullscreen) shell.requestFullscreen();
+    else if(shell.webkitRequestFullscreen) shell.webkitRequestFullscreen();
+  });
+
+  back.addEventListener('click', function(){
+    if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+    else if(document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+  });
+  document.addEventListener('fullscreenchange', syncFullscreenState);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenState);
+  syncFullscreenState();
+})();
+</script>
+</body>
+</html>

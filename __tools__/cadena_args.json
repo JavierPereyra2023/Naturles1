@@ -1,0 +1,10 @@
+{
+  "requests": [
+    {
+      "prompt": "Didactic scientific poster for Argentine secondary school biology, horizontal terrestrial food chain diagram showing energy flow. ALL labels in SPANISH ONLY, no English text, no AI-gibberish, no distorted letters. Title at top in large bold caps: 'CADENA TROFICA'. Five trophic level boxes connected by arrows showing energy flow from left to right, with the FINAL top consumer being 'CONSUMIDOR CUATERNARIO' (NOT terciario). The levels must be in this exact order from left to right: (1) PRODUCTOR - illustration of green grass with sun rays and arrows labeled 'ENERGIA SOLAR' going down to the grass; (2) CONSUMIDOR PRIMARIO - a grasshopper eating the grass, with a rabbit as alternative illustration; (3) CONSUMIDOR SECUNDARIO - a frog eating the insect; (4) CONSUMIDOR TERCIARIO - a snake eating the frog; (5) CONSUMIDOR CUATERNARIO - a hawk or eagle eating the snake (IMPORTANT: this box must say 'CONSUMIDOR CUATERNARIO' in Spanish, NOT terciario). Below the chain: a DESCOMPONEDORES box with mushrooms and bacteria breaking down organic matter, with arrow labeled 'MATERIA ORGANICA MUERTA' from each consumer box. Soft earth-toned background, clean scientific illustration style, educational poster aesthetic. Aspect ratio 1:1.",
+      "aspect_ratio": "1:1",
+      "resolution": "1K",
+      "output_file": "cadena_trofica_v3.png"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "requests": [
+    {
+      "prompt": "Educational card illustration for Argentine secondary school biology textbook. Show a clear horizontal food chain in Spanish, didactic poster style. Title in bold Spanish at top: 'CADENA TROFICA'. Four small scene vignettes connected by curved arrows showing energy flow left to right: (1) sun above green grass labeled 'PRODUCTOR'; (2) a rabbit eating grass labeled 'CONSUMIDOR PRIMARIO'; (3) a fox eating the rabbit labeled 'CONSUMIDOR SECUNDARIO'; (4) a hawk or eagle flying above labeled 'CONSUMIDOR TERCIARIO'. Below the chain, a small box with mushrooms and bacteria labeled 'DESCOMPONEDORES'. Soft earth-toned background, clean cartoon-illustration style with subtle educational poster aesthetic. ALL labels in SPANISH ONLY. No English text. Aspect ratio 4:3.",
+      "aspect_ratio": "4:3",
+      "resolution": "1K",
+      "output_file": "food-chain_v2.jpg"
+    },
+    {
+      "prompt": "Photorealistic wide landscape photograph of a herd of American bison (bisontes americanos) grazing peacefully on the open prairie of Yellowstone National Park in autumn. Golden grasses, soft warm sunset light from low angle, rolling hills in the distance, blue sky with scattered white clouds. A few bison in the foreground grazing, others walking in the middle distance. Documentary nature photography style, no text overlays, no labels, no AI-gibberish. Realistic and respectful of the animals. Aspect ratio 4:3.",
+      "aspect_ratio": "4:3",
+      "resolution": "1K",
+      "output_file": "bisontes-v2.jpg"
+    },
+    {
+      "prompt": "Educational physics graph illustration for Argentine secondary school biology students learning about uniform rectilinear motion (MRU). Title at top in clean sans-serif Spanish: 'GRAFICOS DEL MRU'. Show TWO coordinate planes side by side on a soft cream background: LEFT plane labeled 'Posicion vs Tiempo' with axes labeled 'x (m)' vertical and 't (s)' horizontal, showing a straight diagonal line going up (positive velocity). RIGHT plane labeled 'Velocidad vs Tiempo' with axes labeled 'v (m/s)' vertical and 't (s)' horizontal, showing a horizontal constant line. Below each plane, a small equation: 'x = v·t' and 'v = constante'. Clean didactic style, no AI-gibberish, no English text, all labels in Spanish. Aspect ratio 4:3.",
+      "aspect_ratio": "4:3",
+      "resolution": "1K",
+      "output_file": "xy-graph_v2.jpg"
+    },
+    {
+      "prompt": "Didactic hero illustration for Argentine secondary school biology, showing the diversity of Kingdom Animalia (Reino Animalia) in a horizontal panoramic composition. Left third: a jaguar (yaguarete, Argentine fauna) lying on a branch in a jungle setting. Middle third: a hummingbird (picaflor) flying near a native flower, and a butterfly (mariposa) with open wings on a leaf. Right third: a translucent jellyfish floating in water, a small earthworm on soil, and a school of small fish below. Soft warm lighting, educational poster aesthetic with subtle gradient background in natura.bio red (#DC2626). Photorealistic but clean, NO text overlays, NO labels, NO English. Aspect ratio 16:9.",
+      "aspect_ratio": "16:9",
+      "resolution": "1K",
+      "output_file": "animalia-hero.jpg"
+    },
+    {
+      "prompt": "Didactic hero illustration for Argentine secondary school biology, showing the diversity of Kingdom Plantae (Reino Plantae) in a vertical panoramic composition. Center: a tall ceiba or jacaranda tree with visible roots, trunk cross-section showing rings, and a leafy canopy. Foreground: native pampas grasses (Cortaderia selloana) swaying in the wind and a sunflower (girasol) showing the disk florets and ray florets clearly. Right side: fern fronds with visible sori. Background: distant mountains and a soft blue sky with sun. Soft daylight, educational poster aesthetic, clean background with subtle gradient in natura.bio red (#DC2626). Photorealistic but clean, NO text overlays, NO labels, NO English. Aspect ratio 16:9.",
+      "aspect_ratio": "16:9",
+      "resolution": "1K",
+      "output_file": "plantae-hero.jpg"
+    },
+    {
+      "prompt": "Educational card illustration for Argentine secondary school biology, Kingdom Fungi (Hongos) shown as a triptych on a soft white background. Three panels arranged horizontally: TOP panel: a stylized microscopy view of round Saccharomyces cerevisiae (baker's yeast) cells with visible budding. MIDDLE panel: a Penicillium-style blue-green mold growing on a slice of citrus fruit (naranja). BOTTOM panel: a cluster of wild mushrooms (champinones) with one shown in cross-section revealing the gills (laminillas) under the cap. Soft warm lighting, clean scientific illustration style, educational poster aesthetic. NO text overlays, NO labels, NO English. Aspect ratio 4:3.",
+      "aspect_ratio": "4:3",
+      "resolution": "1K",
+      "output_file": "fungi-card.jpg"
+    },
+    {
+      "prompt": "Educational card illustration for Argentine secondary school biology, Kingdom Monera shown as a stylized microscopy view on a dark navy background. Three bacterial shapes clearly visible: a large rod-shaped bacillus (bacilo) in the center, a cluster of spherical cocci (cocos) above, and a spiral-shaped spirillum (espirilo) below. Color-coded cytoplasm in soft pink and DNA region in soft purple. Educational poster aesthetic with scientific accuracy. NO text overlays, NO labels, NO English. Aspect ratio 4:3.",
+      "aspect_ratio": "4:3",
+      "resolution": "1K",
+      "output_file": "monera-card.jpg"
+    },
+    {
+      "prompt": "Educational card illustration for Argentine secondary school biology, Kingdom Protista shown as a composite microscopy view on a soft white background. Four organisms in a 2x2 grid layout: TOP-LEFT: a green paramecium (paramecio) with visible cilia. TOP-RIGHT: an amoeba (ameba) with extended pseudopods. BOTTOM-LEFT: a Euglena with visible flagellum and chloroplasts. BOTTOM-RIGHT: a diatom (diatomea) with its geometric silica shell. Each organism clearly separated and labeled with subtle scientific illustration style. Educational poster aesthetic, NO text overlays, NO labels, NO English. Aspect ratio 4:3.",
+      "aspect_ratio": "4:3",
+      "resolution": "1K",
+      "output_file": "protista-card.jpg"
+    },
+    {
+      "prompt": "Didactic anatomical diagram for Argentine secondary school biology, showing the human reproductive system side by side. Left panel labeled 'SISTEMA REPRODUCTOR FEMENINO' shows the female reproductive system in sagittal view: ovary (ovario), fallopian tube (trompa de Falopio), uterus (utero), cervix (cuello del utero), vagina. Soft pink tones. Right panel labeled 'SISTEMA REPRODUCTOR MASCULINO' shows the male reproductive system in sagittal view: testis (testiculo), epididymis (epididimo), vas deferens (conducto deferente), seminal vesicle (vesicula seminal), prostate gland (prostata), urethra (uretra), penis. Soft blue tones. Clean white background, soft shadows, medical textbook aesthetic. ALL labels in SPANISH ONLY. NO English text. Aspect ratio 16:9.",
+      "aspect_ratio": "16:9",
+      "resolution": "1K",
+      "output_file": "reproductor-hero.jpg"
+    },
+    {
+      "prompt": "Bright top-down educational illustration for Argentine secondary school biology activities page. A wooden school desk with: an open notebook with hand-drawn diagrams of a leaf and a cell, a wooden pencil, a magnifying glass examining a small plant seedling, a glass beaker with a sprouting plant inside, and a small pile of autumn leaves. Warm sunlight streaming from a window on the left side casting soft shadows. Educational poster aesthetic, soft focus background with subtle bokeh, photorealistic but clean. NO text overlays, NO labels, NO English. Aspect ratio 16:9.",
+      "aspect_ratio": "16:9",
+      "resolution": "1K",
+      "output_file": "actividades-hero.jpg"
+    }
+  ]
+}

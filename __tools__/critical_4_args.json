@@ -1,0 +1,28 @@
+{
+  "requests": [
+    {
+      "prompt": "Didactic scientific diagram for Argentine secondary school biology, side-by-side comparison of a prokaryotic cell (left, bacterium) versus a eukaryotic cell (right, animal cell). Both cells shown with clearly labeled organelles in SPANISH ONLY. Labels visible in clean sans-serif: 'PROCARIOTA' (left title) and 'EUCARIOTA' (right title). Sub-labels in Spanish: pared celular, membrana celular, citoplasma, ribosomas, nucleoide (prokariota), nucleo (eukariota), mitocondria, reticulo endoplasmatico, aparato de Golgi, lisosomas. The procariote shows: cell wall, cell membrane, cytoplasm, ribosomes, nucleoid region with DNA. The eukaryote shows: nucleus with nucleolus and DNA, mitochondria, rough ER, smooth ER, Golgi apparatus, lysosomes, ribosomes, cell membrane. No English text anywhere. Soft white background, clean lines, scientific illustration style with subtle color coding (blues for procaryote, warm tones for eukaryote). NO English text, NO AI-gibberish, NO distorted letters. Aspect ratio 1:1.",
+      "aspect_ratio": "1:1",
+      "resolution": "1K",
+      "output_file": "celula_comparacion_v2.png"
+    },
+    {
+      "prompt": "Didactic scientific poster for Argentine secondary school biology, branching tree diagram showing the FIVE KINGDOMS OF LIFE with all labels in SPANISH ONLY. Title at top: 'LOS CINCO REINOS'. Five branches radiating from a common trunk labeled 'SERES VIVOS': (1) MONERA - with a stylized rod-shaped bacterium (E. coli) as example; (2) PROTISTA - with a paramecium or amoeba as example; (3) FUNGI - with a cluster of mushrooms as example; (4) PLANTAE - with a fern or flowering plant as example; (5) ANIMALIA - with a jaguar or butterfly as example. Each branch has the kingdom name in bold caps and a small representative illustration. Branching tree structure with thin connecting lines on a soft cream background. Educational poster aesthetic, clean and modern, no AI-gibberish, no English text. Aspect ratio 1:1.",
+      "aspect_ratio": "1:1",
+      "resolution": "1K",
+      "output_file": "cinco_reinos_v2.png"
+    },
+    {
+      "prompt": "Didactic scientific poster for Argentine secondary school biology, vertical pyramid or staircase diagram showing LEVELS OF BIOLOGICAL ORGANIZATION from smallest (bottom) to largest (top). ALL labels in SPANISH ONLY, no English text, no AI-gibberish. Eleven levels from bottom to top: ATOMO, MOLECULA, CELULA, TEJIDO, ORGANO, SISTEMA DE ORGANOS, ORGANISMO, POBLACION, COMUNIDAD, ECOSISTEMA, BIOSFERA. Each level shown as a horizontal band with the level name in clean bold caps. Each level illustrated with a small representative icon: atom (nucleus + electrons), molecule (water H2O), cell (simple cell), tissue (cellular layer), organ (heart shape), system (body outline), organism (human silhouette), population (group of organisms), community (different species together), ecosystem (landscape with biotic + abiotic), biosphere (Earth from space). Soft warm gradient background, scientific illustration style, educational. Aspect ratio 1:1.",
+      "aspect_ratio": "1:1",
+      "resolution": "1K",
+      "output_file": "niveles_organizacion_v2.png"
+    },
+    {
+      "prompt": "Didactic scientific poster for Argentine secondary school biology, horizontal terrestrial food chain diagram showing energy flow. ALL labels in SPANISH ONLY, no English text, no AI-gibberish, no distorted letters. Title at top: 'CADENA TROFICA'. Five boxes connected by arrows showing energy flow from left to right: (1) PRODUCTOR - illustration of green grass with sun rays above; (2) CONSUMIDOR PRIMARIO - a grasshopper or rabbit eating the grass; (3) CONSUMIDOR SECUNDARIO - a frog eating the insect; (4) CONSUMIDOR TERCIARIO - a snake eating the frog; (5) DESCOMPONEDORES - fungi and bacteria breaking down organic matter below the chain. Arrows between boxes labeled 'energia' or with sun symbol. Each box has the trophic level name in Spanish and a representative illustration. Soft earth-toned background, clean scientific illustration style, educational poster aesthetic. Aspect ratio 1:1.",
+      "aspect_ratio": "1:1",
+      "resolution": "1K",
+      "output_file": "cadena_trofica_v2.png"
+    }
+  ]
+}
