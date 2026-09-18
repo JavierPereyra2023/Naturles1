@@ -431,6 +431,38 @@
           Mirá cómo cada glóbulo cambia de color exactamente donde ocurre el intercambio de gases: en los <strong class="text-natura-silverLight">pulmones</strong> (se carga de O₂) y en los <strong class="text-natura-silverLight">tejidos</strong> (entrega el O₂ y recoge CO₂). La sangre pasa dos veces por el corazón en cada vuelta: por eso la circulación humana es doble y completa.
         </p>
       </div>
+
+      <!-- VIDEO: infografía de circulación mayor y menor -->
+      <div class="content-card bg-natura-dark rounded-sm mt-6 overflow-hidden" style="border-color:rgba(220,38,38,0.25);">
+        <div class="p-5 pb-2 flex items-center gap-2" style="font-family:'Inter',sans-serif;">
+          <span class="iconify text-natura-bio" data-icon="lucide:film" data-width="16"></span>
+          <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-natura-bio">Infografía · Circulación mayor y menor</span>
+        </div>
+        <div class="p-3">
+          <video
+            id="circulacion-mayor-menor-video"
+            class="w-full h-auto block rounded mx-auto"
+            style="max-width: 480px;"
+            poster="../../../assets/biologia/cuerpo-humano/circulacion-mayor-menor-poster.webp"
+            controls muted loop playsinline preload="metadata"
+            aria-label="Infografía animada de la circulación mayor y menor: el recorrido de la sangre entre el corazón, los pulmones y el resto del cuerpo">
+            <source src="../../../assets/video/circulacion-mayor-menor.mp4" type="video/mp4">
+            Tu navegador no soporta la reproducción de video.
+          </video>
+        </div>
+        <script>
+          (function(){
+            var v = document.getElementById('circulacion-mayor-menor-video');
+            if (!v) return;
+            if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              v.play().catch(function(){});
+            }
+          })();
+        </script>
+        <p class="px-5 pb-5 pt-2 text-base text-natura-silver leading-relaxed">
+          Un resumen visual del recorrido completo: la circulación menor (o pulmonar) entre el corazón y los pulmones, y la circulación mayor (o sistémica) entre el corazón y el resto del cuerpo.
+        </p>
+      </div>
     </section>
 
     <!-- SECTION 4: El recorrido de la sangre -->
