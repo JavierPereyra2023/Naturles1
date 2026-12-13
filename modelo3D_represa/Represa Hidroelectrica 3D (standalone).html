@@ -469,12 +469,23 @@ document.addEventListener('DOMContentLoaded', async function() {
       .lab-steps {display:flex;gap:4px;flex-wrap:wrap}
       .lab-steps button:disabled{background:#0b536b;color:white}
       .lab-info div {margin-top:6px}
-      body.natura-controls-open .lab-info {display:none}
+      .lab-modes {display:flex;gap:2px;border:1px solid #bed1d9;border-radius:8px;padding:2px;background:#fff}
+      .lab-modes button,.lab-nav .lab-toggle {font:600 11px system-ui;border:0;color:#17465d;background:transparent;padding:6px 9px;border-radius:6px;cursor:pointer;white-space:nowrap}
+      .lab-nav .lab-toggle {border:1px solid #bed1d9;background:#fff}
+      .lab-modes [aria-pressed=true],.lab-nav .lab-toggle[aria-pressed=true] {background:#075674;color:#fff}
+      .lab-chip {display:inline-block;margin:6px 4px 0 0;padding:2px 8px;border-radius:10px;background:#e3f1f6;color:#0b4f68;font-size:10.5px;font-weight:650}
+      .lab-city {display:block;margin-top:8px;color:#7a3c12}
+      .lab-concepts {padding-left:18px;line-height:1.45;font-size:12px}
       @media (max-width:700px){
         body.natura-controls-open {--side:0px;--sheet:44vh}
         [data-dc-tpl="43"].lab-nav {display:flex!important;padding:3px!important;height:54px;box-sizing:border-box}
         .lab-nav select {flex:1;min-width:0;font-size:12px}
         .lab-nav button {flex:0 1 16%;font-size:10px!important}
+        body.natura-controls-open .lab-info {display:none}
+        .lab-nav select {min-width:30%!important}
+        .lab-nav > button:not(.lab-toggle) {display:none!important}
+        .lab-modes {flex:0 0 auto} .lab-modes button {flex:0 0 auto!important;padding:4px 5px;font-size:9.5px!important}
+        .lab-nav .lab-toggle {flex:0 0 auto!important;padding:4px 6px;font-size:9.5px!important}
         .lab header {padding:7px 12px}
         .lab header strong{font-size:15px}
         .lab-info{max-height:31vh;overflow:auto}
@@ -576,7 +587,7 @@ class Component extends DCLogic {
     this.aperturaObj = (this.props.aperturaInicial ?? 65) / 100;
     this.hora = this.props.horaInicial ?? 10;
     this.auto = !!this.props.cicloAutomatico;
-    this.interior=true; this.closeUp=false;
+    this.mode='real'; this.closeUp=false; this.labelsOn=true;
     this.limits=[1,1,1];
     this.level=18; this.area=60000;
     this.efficiency=.9; this.manual=false; this.release=0;
@@ -586,6 +597,21 @@ class Component extends DCLogic {
     this.profile=-1;
 
     this.velCiclo = this.props.velocidadCiclo ?? 0.12;
+  }
+
+  // El corte interior es cualquier modo distinto del realista.
+  get interior(){ return this.mode!=='real'; }
+  set interior(open){ this.mode=open ? (this.mode==='real' ? 'corte' : this.mode) : 'real'; }
+
+  // Realista, rayos X o corte: comparten el modelo físico y el estado del ensayo.
+  setMode(modo){
+    const venia=this.closeUp||this.profile>=0||this.teach;
+    this.cut(modo!=='real');
+    this.mode=modo;
+    if(this.syncMode) this.syncMode();
+    if(modo==='rayos') this.mirar(58,30,-4,5,7,26);
+    if(modo==='corte') this.mirar(2,32,-44,4,4,17);
+    if(modo==='real' && venia) this.mirar(52,44,-6,8,10,18);
   }
 
   renderVals() {
@@ -628,7 +654,7 @@ class Component extends DCLogic {
       },
       vGeneral: () => { this.cut(false); this.mirar(-118, 152, 258, 26, 4, -8); },
       vPresa: () => { this.cut(false); this.mirar(58, 32, -23, 4, 10, 0); },
-      vCasa: () => { this.cut(true,true); this.mirar(8,39,27,4,4.6,27); },
+      vCasa: () => { this.cut(true,true); this.mirar(8,33,27,4,.6,27); },
       vRio: () => { this.cut(false); this.mirar(-268, 58, 96, -252, 16, 4); },
       vPueblo: () => { this.cut(false); this.mirar(150, 42, 20, 128, 6, -66); }
     };
@@ -645,6 +671,7 @@ class Component extends DCLogic {
     if(this.info)this.info.hidden=true; this.teach=false;     this.detail=false; this.viewName="";     this.profile=-1; this.closeUp=closeUp;
     this.r.stage.current.nextElementSibling.firstElementChild.textContent=closeUp?'Kaplan · Vista superior':'Tres turbinas y un vertedero';
     this.interior=open;
+    if(this.syncMode) this.syncMode();
     const b=this.r.interior.current;
     b.textContent=closeUp?'Ver recorrido':open?'Cerrar corte':'Ver interior';
     b.setAttribute('aria-pressed',String(open));
@@ -678,10 +705,10 @@ class Component extends DCLogic {
     let limit='';
     if(level<=16 && q+bypass>incoming){
       const factor=incoming/(q+bypass);
-      q*=factor; bypass*=factor; limit='Cota mínima. Se reducen las salidas.';
+      q*=factor; bypass*=factor; limit='Nivel mínimo del embalse. Se reducen las salidas.';
     }
     if(level>=20 && q+bypass<incoming){
-      bypass=incoming-q; limit='Cota máxima. Alivio automático.';
+      bypass=incoming-q; limit='Nivel máximo del embalse. Se abre el vertedero.';
     }
     const load=capacity?q/capacity:0;
     const units=this.limits.map(x=>{
@@ -731,10 +758,10 @@ class Component extends DCLogic {
     set(this.r.open.current,b.incoming+' m³/s');
     this.r.gate.current.setAttribute('aria-valuetext',b.incoming+' m³/s');
     set(this.summary,fmt(b.mw,2)+' MW  ·  '+fmt(this.energy,4)+' MWh');
-    set(this.balance,'Vertido '+fmt(b.bypass)+' m³/s · '+fmt(100*b.gate,1)+' % efectivo');
+    set(this.balance,'Vertido '+fmt(b.bypass)+' m³/s · compuerta abierta al '+fmt(100*b.gate,1)+' %');
     this.readings.forEach(({reading,status},i)=>{
       const u=b.units[i];
-      set(reading,'Toma '+(i+1)+' · límite '+Math.round(this.limits[i]*100)+' % · real '+fmt(u.flow*1.25,1)+' %');
+      set(reading,'Unidad '+(i+1)+' · distribuidor: límite '+Math.round(this.limits[i]*100)+' % · real '+fmt(u.flow*1.25,1)+' %');
       set(status,fmt(u.flow)+' m³/s · '+(u.rpm?'En red':'Fuera de red')+' · '+u.rpm+' rpm · '+fmt(u.mw,2)+' MW');
       status.style.color=u.rpm?'#075674':'#874021';
     });
@@ -746,13 +773,13 @@ class Component extends DCLogic {
     set(this.height.out,fmt(this.level,3)+' m');
     if(!this.height.input.matches(':active'))this.height.input.value=this.level;
     set(this.eta.out,fmt(100*this.efficiency,0)+' %');
-    set(this.modeHint,this.manual?'Las tomas usan sus límites. El embalse aporta o almacena la diferencia.':'El automático reparte la entrada entre las tomas y vierte el sobrante.');
+    set(this.modeHint,this.manual?'Los distribuidores usan sus límites. El embalse aporta o almacena la diferencia.':'El automático reparte la entrada entre las unidades y vierte el sobrante.');
     this.spillControl.input.disabled=!this.manual;
     if(!this.manual) this.spillControl.input.value=b.gate*100;
     set(this.spillControl.out,this.manual?fmt(this.release*100,0)+' %':'Automático');
-    set(this.headText,'Salto neto '+fmt(b.head,2)+' m · η '+fmt(this.efficiency*100,0)+' %');
+    set(this.headText,'Salto (desnivel) '+fmt(b.head,2)+' m · rendimiento η '+fmt(this.efficiency*100,0)+' %');
     set(this.hydText,'Potencia hidráulica '+fmt(b.hydraulic,2)+' MW');
-    set(this.lossText,'Pérdidas '+fmt(b.hydraulic-b.mw,2)+' MW');
+    set(this.lossText,'Pérdidas '+fmt(b.hydraulic-b.mw,2)+' MW (calor y sonido en turbinas, cojinetes y bobinados)');
     set(this.clockText,'Tiempo simulado '+fmt(this.elapsed,0)+' s');
     if(this.plot.offsetWidth) this.drawPlot();
   }
@@ -807,6 +834,8 @@ class Component extends DCLogic {
     s._key.intensity = a.si + (b.si - a.si) * u;
     s._fill.color.copy(mix(a.fill, b.fill));
     s._fill.intensity = (a.si + (b.si - a.si) * u) * 0.22 + 0.08;
+    // Los reflejos del entorno siguen a la luz del sol: casi nulos de noche.
+    s._scene.environmentIntensity = .14 * (a.si + (b.si - a.si) * u) * (this.rain ? .5 : 1);
     const fog = mix(a.fog, b.fog);
     if (s._scene.fog) s._scene.fog.color.copy(fog);
     if (this.rain) { s._key.intensity *= .34; fog.multiplyScalar(.55); }
@@ -937,7 +966,7 @@ class Component extends DCLogic {
       status.style.cssText='display:block;font-size:11px;font-variant-numeric:tabular-nums';
       const slider=document.createElement('input');
       slider.type='range'; slider.value='100'; slider.step='5';
-      slider.setAttribute('aria-label','Apertura de toma '+(i+1));
+      slider.setAttribute('aria-label','Apertura del distribuidor '+(i+1));
       slider.style.cssText='display:block;width:100%;margin:3px 0 7px;accent-color:#08769c';
       slider.oninput=()=>{ this.limits[i]=slider.valueAsNumber/100; this.hud(); };
       intake.append(reading,status,slider); box.append(intake);
@@ -957,9 +986,10 @@ class Component extends DCLogic {
       btn.onclick=()=>{
         this.cut(true);
         this.profile=i;
+        if(this.syncMode) this.syncMode();
         this.r.stage.current.nextElementSibling.firstElementChild.textContent='Kaplan · Perfil '+(i+1);
         this.r.interior.current.textContent='Ver conjunto';
-        this.mirar(1,7,z+42,1,7,z);
+        this.mirar(1,4,z+42,1,4,z);
       };
       views.append(btn);
     });
@@ -1019,7 +1049,7 @@ class Component extends DCLogic {
     const group=el('div',flow,'','controls');
     this.spillControl=slider(group,'Apertura del vertedero',0,100,1,0,v=>this.release=v/100);
     const row=el('label',group,'','lab-check');
-    const manual=el('input',row);manual.type='checkbox';row.append(' Manual · tomas y vertedero');
+    const manual=el('input',row);manual.type='checkbox';row.append(' Manual · distribuidores y vertedero');
     manual.onchange=()=>{
       this.manual=manual.checked;
       this.release=this.spillControl.input.valueAsNumber/100;
@@ -1048,23 +1078,24 @@ class Component extends DCLogic {
     const quality=select(scene,'Calidad gráfica',['Baja','Media','Alta'],v=>this.quality=v);
     quality.value=this.quality;
     scene.append(profiles);
-    el('small',scene,'Baja reduce sombras, lluvia y partículas. Alta prioriza detalle.');
+    el('small',scene,'Baja quita las sombras y reduce lluvia y partículas. Media renueva las sombras cada tres cuadros. Alta las renueva en cada cuadro.');
     const lessons=[
-      ['Embalse','El agua elevada almacena energía potencial gravitatoria. Al descender gana energía cinética, asociada al movimiento. El salto neto es la diferencia de nivel disponible para generar.',[-55,62,94,-82,15,0],'#1465a0'],
-      ['Toma','La compuerta regula el paso. La presión y la velocidad del agua permiten transferir energía hidráulica al rodete.',[1,7,79,1,7,37],'#007e89'],
-      ['Rodete','El agua baja entre los álabes. La fuerza sobre las palas produce un momento de giro. La potencia mecánica es torque por velocidad angular.',[8,39,27,4,4.6,27],'#98610c'],
-      ['Eje','El rodete y el rotor del generador giran juntos. El eje transmite el efecto de giro de la fuerza (torque). Las unidades en red giran a 75 rpm aunque varíe su potencia.',[1,7,69,1,7,27],'#94610d'],
+      ['Embalse','El agua elevada almacena energía potencial gravitatoria. Al bajar por el conducto, esa energía se transforma en energía de presión y de movimiento (cinética). El salto es la diferencia de altura entre el embalse y el río: en este modelo, unos 16,7 m.',[-55,62,94,-82,15,0],'#1465a0'],
+      ['Toma','La compuerta de toma se cierra para inspección o emergencias. Con la unidad en servicio queda abierta y el caudal lo regula el distribuidor. La presión y la velocidad del agua permiten transferir energía hidráulica al rodete.',[1,4,79,1,4,37],'#007e89'],
+      ['Rodete','El agua baja entre las palas (álabes). La fuerza sobre las palas produce un momento de giro (torque). La potencia mecánica es torque por velocidad angular.',[8,33,27,4,.6,27],'#98610c'],
+      ['Eje','El rodete y el rotor del generador giran juntos. El eje transmite el efecto de giro de la fuerza (torque). Las unidades en red giran a 75 rpm aunque varíe su potencia.',[1,6,69,1,6,27],'#94610d'],
       ['Generador','Al girar el rotor frente a las bobinas fijas, cambia el flujo magnético y se induce tensión alterna. Con el rotor detenido no hay inducción por giro. Se muestra un par de polos en lugar de 80. Las líneas simbolizan el campo, sin escala angular.',[14,24,49,4,17,37],'#7743a1'],
-      ['Tubo de aspiración','El conducto se ensancha bajo las palas. Al aumentar el área, disminuye la velocidad media y se recupera parte de la presión antes de la descarga.',[1,7,59,1,7,17],'#007e89'],
-      ['Vertedero','El agua evita los rodetes. Su energía se disipa en turbulencia, calor y sonido. Este caudal aporta cero MW.',[43,25,-12,2,10,0],'#ab4717'],
+      ['Tubo de aspiración','El conducto se ensancha bajo las palas. Al aumentar el área, disminuye la velocidad media y parte de la energía cinética se transforma en presión antes de la descarga.',[1,0,59,1,0,17],'#007e89'],
+      ['Vertedero','El agua evita los rodetes. Su energía se transforma en remolinos, que terminan calentando apenas el agua, y en sonido. Este caudal aporta cero MW.',[43,25,-12,2,10,0],'#ab4717'],
       ['Río aguas abajo','El río recibe tanto el agua turbinada como la vertida. Si sale más de lo que entra, baja el nivel del embalse.',[98,49,53,47,1,4],'#087680'],
-      ['Red eléctrica','Los transformadores modifican la tensión para transportar electricidad. Los destellos indican transferencia de energía, no electrones viajando al pueblo.',[73,52,119,39,13,61],'#7743a1']
+      ['Red eléctrica','Los transformadores modifican la tensión para transportar electricidad. Los destellos indican transferencia de energía, no electrones viajando al pueblo.',[73,62,119,32,22,61],'#7743a1']
     ];
     const writeLesson=(i,unit=0)=>{
       const [name,desc,cam,color]=lessons[i];
       const cameraPose=cam.slice();
       this.cut([1,2,3,4,5].includes(i),i===2);
       this.teach=true;
+      if(this.syncMode) this.syncMode();
       if([1,3,5].includes(i)){this.profile=unit;cameraPose[2]=this.channels[unit]+42;cameraPose[5]=this.channels[unit];}
       if(i===4){this.profile=unit;this.detail=true;cameraPose[2]=this.channels[unit]+12;cameraPose[5]=this.channels[unit];}
       this.r.stage.current.nextElementSibling.firstElementChild.textContent=name+(this.profile>=0?' · Unidad '+(unit+1):'');
@@ -1087,18 +1118,18 @@ class Component extends DCLogic {
     const infoBody=el('div',info);
     const stepBar=el('div',info,'','lab-steps');
     el('h3',guide,'Seguí la energía');
-    ['Potencial gravitatoria','Hidráulica · presión y energía cinética','Mecánica · rotación','Eléctrica · inducción'].forEach((name,i)=>{
-      const k=[0,1,2,4][i];
-      const b=button(guide,(i+1)+'   '+name,()=>writeLesson(k));
-      b.style.cssText='display:block;text-align:left;width:100%;margin:4px 0;background:'+lessons[k][3]+';color:white';
+    ['Potencial gravitatoria','Hidráulica · presión y energía cinética','Mecánica · rotación','Eléctrica · inducción','Transporte · tensión y líneas','Uso y pérdidas · calor y sonido'].forEach((name,i)=>{
+      const k=[0,1,2,4,8,-1][i];
+      const b=button(guide,(i+1)+'   '+name,()=>k<0?this.mostrarComponente('perdidas'):writeLesson(k));
+      b.style.cssText='display:block;text-align:left;width:100%;margin:4px 0;background:'+(k<0?'#7a3c12':lessons[k][3])+';color:white';
     });
     el('p',guide,'Seleccioná una pieza para verla de cerca. También podés elegirla desde el menú de vistas.');
     lessons.forEach(([name],i)=>button(guide,name,()=>writeLesson(i)));
     el('h3',guide,'Probá y explicá');
-    el('p',guide,'En manual, cerrá las tres tomas y abrí el vertedero. ¿Por qué cae agua sin generar electricidad? Volvé al automático con 240 m³/s y dejá la toma 3 cerrada. Compará las tomas 1 y 2 al 50 % y al 100 %.');
-    el('p',guide,'P = η · ρ · g · Q · H. El rendimiento η indica qué fracción de la potencia hidráulica se convierte en electricidad. Q es el caudal turbinado (m³/s) y H el salto neto (m). Con ρ = 1.000 kg/m³ y g = 9,81 m/s², P se obtiene en vatios. Una potencia de 10 MW durante media hora produce 5 MWh.');
-    el('p',guide,'Modelo idealizado, sin CFD. La superficie del embalse es constante. En automático se reparte la entrada y se vierte el exceso. En manual las tomas piden hasta 80 m³/s cada una y pueden consumir agua almacenada. Entre 16 y 20 m la diferencia de caudales cambia la cota. En los límites actúa la regulación.');
-    el('p',guide,'La escala de las piezas y los trazadores es ilustrativa. El reloj acelera el balance y la energía. El giro se muestra en tiempo real. Se omiten los transitorios eléctricos y mecánicos.');
+    el('p',guide,'En manual, cerrá los tres distribuidores y abrí el vertedero. ¿Por qué cae agua sin generar electricidad? Volvé al automático con 240 m³/s y dejá la toma 3 cerrada. Compará las unidades 1 y 2 al 50 % y al 100 %.');
+    el('p',guide,'P = η · ρ · g · Q · H. El rendimiento η indica qué fracción de la potencia hidráulica se convierte en electricidad. Q es el caudal turbinado (m³/s) y H el salto neto (m). Con ρ = 1.000 kg/m³ y g = 9,81 m/s², P se obtiene en vatios. Una potencia de 10 MW durante media hora entrega 5 MWh = 5.000 kWh, lo que consumen unas 25 casas en un mes. Ningún equipo real llega al 100 % de rendimiento: siempre una parte se transforma en calor y sonido.');
+    el('p',guide,'Modelo simplificado: no calcula cada remolino del agua. La superficie del embalse es constante. En automático se reparte la entrada y se vierte el exceso. En manual cada unidad pide hasta 80 m³/s y pueden consumir agua almacenada. Entre 16 y 20 m la diferencia de caudales cambia la cota. En los límites actúa la regulación.');
+    el('p',guide,'El tamaño de las piezas y las partículas de agua y de energía son ilustrativos. El reloj acelera el balance y la energía. El giro se muestra en tiempo real. El panel muestra el valor final (régimen estacionario); la escena tarda unos segundos en llegar a él para que se vea el cambio, y esa demora no es la de una central real. Las tensiones (13,8 kV, 132 kV, 13,2 kV y 220/380 V) son valores típicos en Argentina, ilustrativos. Los destellos de los cables representan energía, no electrones.');
 
     nav.classList.add('lab-nav');
     const actions=[['Vista general',()=>initial[0].click()],['Presa',()=>initial[1].click()],['Ver hélices',()=>initial[2].click()],['Río de aporte',()=>initial[3].click()],['Pueblo',()=>initial[4].click()],['Corte de la central',()=>{this.cut(true);this.mirar(40,51,17,0,7,17);}],...lessons.map(([name],i)=>[name,()=>writeLesson(i)]),...Array.from(profiles.children).map(btn=>[btn.textContent,()=>btn.click()])];
@@ -1109,6 +1140,71 @@ class Component extends DCLogic {
     });
     initial.forEach((btn,i)=>{if(i>2)btn.hidden=true;});
     nav.prepend(camera);
+    // Modos de visualización: mismo modelo físico y mismo estado del ensayo.
+    const modes=el('div',nav,'','lab-modes');
+    modes.setAttribute('role','group'); modes.setAttribute('aria-label','Modo de visualización');
+    const modeButtons=[['real','Realista'],['rayos','Rayos X'],['corte','Corte']].map(([m,name])=>{
+      const b=button(modes,name,()=>this.setMode(m)); b.dataset.mode=m; return b;
+    });
+    this.syncMode=()=>{
+      const detalle=this.closeUp||this.profile>=0||(this.teach&&this.interior);
+      modeButtons.forEach(b=>b.setAttribute('aria-pressed',String(!detalle&&b.dataset.mode===this.mode)));
+      const bi=this.r.interior.current;
+      if(bi&&!detalle) bi.textContent=this.mode==='real'?'Ver interior':this.mode==='rayos'?'Vista realista':'Cerrar corte';
+    };
+    const labelsButton=button(nav,'Etiquetas',()=>{
+      this.labelsOn=!this.labelsOn; labelsButton.setAttribute('aria-pressed',String(this.labelsOn));
+    });
+    labelsButton.className='lab-toggle'; labelsButton.setAttribute('aria-pressed','true');
+    this.syncMode();
+    this.cityText=el('strong',group,'','lab-city');
+
+    // Ficha de cada componente: función, principio físico y conceptos.
+    const C={
+      epg:'Energía potencial gravitatoria', ph:'Presión hidrostática', q:'Caudal volumétrico', ec:'Energía cinética',
+      tor:'Torque y movimiento de rotación', ind:'Inducción electromagnética', fl:'Ley de Faraday-Lenz', ca:'Corriente alterna',
+      tt:'Transformación de tensión eléctrica', joule:'Efecto Joule', cons:'Conservación de la energía'
+    };
+    const fichas={
+      embalse:['Embalse','#1465a0','El agua retenida a mayor altura almacena energía potencial gravitatoria (Ep = m·g·h). Cuanto mayor es el salto entre el embalse y el río, más energía entrega cada metro cúbico que pasa por las turbinas.',[C.epg,C.ph,C.cons]],
+      presa:['Presa de gravedad','#4f5d66','Su peso resiste el empuje del agua. Ese empuje crece con la profundidad porque la presión hidrostática aumenta: p = ρ·g·h.',[C.ph,C.epg]],
+      toma:['Toma de agua','#075674','La compuerta de toma cierra el paso para inspeccionar la unidad o ante una emergencia; con la unidad en servicio queda abierta. En la boca, a unos 13 m bajo la superficie, la presión del agua supera a la atmosférica en unos 128 kPa (p = ρ·g·h).',[C.ph,C.q]],
+      distribuidor:['Distribuidor','#5a6b2a','Es un anillo de álabes directrices alrededor de la entrada al rodete. Al girarlos se abre o se cierra el paso: así se regula el caudal de cada unidad y el agua llega al rodete con el giro adecuado.',[C.q,C.ec]],
+      conducto:['Conducto forzado','#00708a','Lleva el agua de la toma al rodete. El caudal es Q = A·v: con el mismo caudal, donde la sección es menor el agua va más rápido. La energía potencial se convierte en energía de presión y energía cinética.',[C.q,C.ec,C.ph]],
+      rodete:['Rodete Kaplan','#98610c','El agua empuja las palas y produce un momento de fuerza (torque) sobre el eje. La potencia mecánica es P = τ·ω. Las palas orientables aprovechan bien caudales variables con saltos bajos.',[C.ec,C.tor,C.cons]],
+      eje:['Eje','#94610d','Une el rodete con el rotor del generador: giran juntos a 75 rpm cuando la unidad está en la red. Transmite el torque sin cambiar la velocidad de giro.',[C.tor]],
+      generador:['Generador sincrónico','#6a3f99','Los electroimanes del rotor giran frente a las bobinas fijas del estator. El flujo magnético que las atraviesa cambia y se induce una tensión (ley de Faraday, ε = −N·ΔΦ/Δt). La corriente inducida se opone a la causa que la produce (ley de Lenz): por eso el generador frena al rotor y el agua debe seguir entregando energía. Cuanta más energía piden los usuarios, más corriente circula y más frena: la central entrega la energía que se consume. Con 80 polos a 75 vueltas por minuto (rpm) se obtiene corriente alterna de 50 Hz: f = polos × rpm / 120 = 80 × 75 / 120 = 50 Hz.',[C.ind,C.fl,C.ca,C.cons]],
+      aspiracion:['Tubo de aspiración','#00806b','Se ensancha debajo del rodete. Al aumentar la sección baja la velocidad (Q = A·v) y se recupera parte de la energía cinética como presión antes de devolver el agua al río.',[C.q,C.ec]],
+      vertedero:['Vertedero','#864016','Deja pasar el agua que las turbinas no usan, para que el embalse no supere su cota máxima. Esa agua no mueve ningún rodete: su energía se transforma en remolinos (turbulencia) que terminan calentando apenas el agua, y en sonido, al pie de la presa. Abrir solo el vertedero no genera electricidad.',[C.epg,C.ec,C.cons]],
+      rio:['Canal de fuga y río','#087680','Devuelve al río el agua turbinada y la vertida. Sale con poca energía: la mayor parte se transformó en el rodete o se disipó al pie del vertedero.',[C.q,C.cons]],
+      central:['Sala de máquinas','#4f5d66','Aloja los tres grupos turbina-generador. Abajo, en el hormigón, quedan los conductos, la cámara del rodete y los tubos de aspiración. Arriba, el puente grúa permite montar y desarmar las máquinas. Aquí la energía del agua se transforma en energía eléctrica, con algunas pérdidas en forma de calor y sonido.',[C.cons,C.tor]],
+      barras:['Barras de fase','#a8602b','Tres pletinas de cobre llevan la corriente alterna trifásica del generador al transformador. Cada fase tiene su color según la convención internacional IEC: L1 marrón, L2 negro y L3 gris. La resistencia de los conductores convierte una parte de la energía en calor (efecto Joule, P = I²·R).',[C.ca,C.joule]],
+      interruptor:['Interruptor','#4f5d66','Abre o cierra el circuito aun cuando circula corriente. Ante una falla corta la corriente en fracciones de segundo y protege a las máquinas y a la red.',[C.ca]],
+      trafo:['Transformador elevador','#6a3f99','Eleva la tensión del generador (unos 13,8 kV) a la de transmisión (por ejemplo, 132 kV). Funciona por inducción: V₂/V₁ = N₂/N₁. Como la potencia casi no cambia, al subir la tensión baja la corriente, y con ella las pérdidas por efecto Joule en la línea. Solo funciona con corriente alterna, porque necesita un flujo magnético que cambie.',[C.tt,C.ind,C.joule]],
+      subestacion:['Subestación elevadora','#6a3f99','Reúne la energía de las tres unidades en las barras colectoras. Los interruptores conectan, desconectan o protegen cada circuito; los seccionadores se abren después, sin corriente, para dejarlo aislado y seguro.',[C.ca,C.tt]],
+      linea:['Línea de alta tensión','#6a3f99','Las torres sostienen los cables con aisladores. La pérdida en los cables es P = I²·R: transmitir a alta tensión, con poca corriente, la reduce mucho. Lo que la ciudad no usa sigue por la línea hacia otras ciudades (sistema interconectado). Los destellos de los cables son un recurso del dibujo para seguir la energía: en corriente alterna los electrones solo van y vienen 50 veces por segundo, no viajan desde la central hasta tu casa.',[C.joule,C.tt,C.cons]],
+      reductora:['Subestación reductora','#6a3f99','Baja la tensión de transmisión a media tensión (13,2 kV) para distribuirla en la ciudad.',[C.tt,C.ind]],
+      distribucion:['Red de distribución','#6a3f99','El transformador del poste baja de media a baja tensión (220/380 V). Desde los postes, las acometidas llevan la energía a viviendas, comercios, edificios y alumbrado público. Los destellos de los cables son un recurso del dibujo para seguir la energía: en corriente alterna los electrones solo van y vienen 50 veces por segundo, no viajan desde la central hasta tu casa.',[C.tt,C.ind,C.ca,C.joule]],
+      ciudad:['Ciudad','#a3542a','Pide 10 MW todo el tiempo (simplificación: una ciudad real consume más de noche y en verano). La central envía el resto de su energía por la línea a otras ciudades, que no se dibujan. Suponemos que esta ciudad no recibe energía de otras centrales ni tiene baterías: si la generación no alcanza se desconectan sectores, y si las turbinas se detienen queda a oscuras.',[C.cons,C.ca]],
+      perdidas:['¿Y lo que se pierde?','#7a3c12','Ninguna máquina transforma toda la energía. En turbinas, cojinetes, bobinados, transformadores y cables, una parte se transforma en calor y sonido. La energía no desaparece: se degrada en formas que ya no podemos aprovechar. Por eso el rendimiento η es menor que 100 %.',[C.cons,C.joule]]
+    };
+    this.mostrarComponente=clave=>{
+      const ficha=fichas[clave]; if(!ficha) return;
+      const [titulo,color,texto,conceptos]=ficha;
+      info.hidden=false; info.style.borderLeftColor=color;
+      infoTitle.textContent=titulo; infoBody.textContent=texto;
+      stepBar.replaceChildren();
+      conceptos.forEach(c=>el('span',stepBar,c,'lab-chip'));
+    };
+    el('h3',guide,'Conceptos físicos');
+    el('p',guide,'Tocá una pieza en la escena para ver su función. Cada concepto aparece en estos componentes:');
+    const lista=el('ul',guide,'','lab-concepts');
+    Object.values(C).forEach(c=>{
+      const usados=Object.values(fichas).filter(f=>f[3].includes(c)).map(f=>f[0]);
+      const li=el('li',lista); el('strong',li,c+': '); li.append(usados.join(', ')+'.');
+    });
+    el('h3',guide,'Modos de visualización');
+    el('p',guide,'Realista muestra la central construida. Rayos X vuelve transparente el hormigón para ver tomas, conductos, rodetes, ejes, generadores y tubos de aspiración. Corte abre la central por el eje de la unidad 3, como en una lámina técnica. Los tres modos usan el mismo ensayo.');
     switchPage(0);
   }
 
@@ -1239,6 +1335,17 @@ class Component extends DCLogic {
     mat.concretoOsc.bumpMap=concTex; mat.concretoOsc.bumpScale=.11;
     mat.terreno.bumpMap=pastoTex; mat.terreno.bumpScale=.32;
     mat.acero.roughness=.26;mat.acero.metalness=.52;
+    // Materiales de la central y de la red eléctrica.
+    mat.pisoSala=M(0x6f8a80,{roughness:.55,metalness:.05});
+    mat.vidrioSala=M(0x2f4c5c,{roughness:.1,metalness:.6,emissive:0x0a1820});
+    mat.techo=M(0x6f7c82,{roughness:.62,metalness:.3});
+    mat.amarillo=M(0xe4b21c,{roughness:.5,metalness:.15});
+    mat.carcasa=M(0x3e6f8e,{roughness:.42,metalness:.35});
+    mat.cobreBarra=M(0xc8783a,{roughness:.3,metalness:.7});
+    mat.porcelana=M(0x8a4a2c,{roughness:.22,metalness:.05});
+    mat.conductor=M(0x3b4045,{roughness:.6,metalness:.3});
+    mat.grava=M(0xffffff,{roughness:1,map:tex(128,(g,S)=>{g.fillStyle="#9a958c";g.fillRect(0,0,S,S);speckle(g,2600,S,["#b3aea4","#7f7a71","#c4c0b8","#8d877c"],1.6);},10,9)});
+    mat.malla=M(0x9aa3a8,{roughness:.5,metalness:.5,transparent:true,alphaTest:.3,side:THREE.DoubleSide,map:tex(64,(g,S)=>{g.clearRect(0,0,S,S);g.strokeStyle="#cfd6da";g.lineWidth=3;for(let k=-S;k<2*S;k+=16){g.beginPath();g.moveTo(k,0);g.lineTo(k+S,S);g.stroke();g.beginPath();g.moveTo(k+S,0);g.lineTo(k,S);g.stroke();}},12,2)});
     for (const k in mat) mat[k].name = k;
 
 
@@ -1268,7 +1375,8 @@ class Component extends DCLogic {
     // explanadas: [x0,x1,z0,z1,cota,margen]
     const PADS = [
       [8, 40, 8, 42, -1.0, 9],     // casa de máquinas
-      [12, 54, 50, 84, 7.0, 11],   // subestación
+      [4, 58, 40, 84, 17.5, 4],    // subestación, a nivel del terreno que la rodea
+      [74, 96, -70, -46, 4.6, 4],  // subestación reductora
       [92, 176, -90, -44, 4.4, 16] // pueblo
     ];
     // cauce del canal de fuga (carve)
@@ -1297,9 +1405,9 @@ class Component extends DCLogic {
       }
       for (const [fx, fz, fy] of fugaPts) {
         const dd = Math.hypot(x - fx, z - fz);
-        if(dd<20) h=Math.min(h,lerp(fy-7,h,ss(14,20,dd)));
+        if(dd<20) h=Math.min(h,lerp(fy-9,h,ss(14,20,dd)));
       }
-      if(x>=-12 && x<=24 && z>12 && z<43) h=Math.min(h,-7); return h;
+      if(x>=-12 && x<=24 && z>12 && z<43) h=Math.min(h,-13); return h;
     };
     this.hAt = hAt;
     const pend = (x, z) => Math.hypot(hAt(x + 2, z) - hAt(x - 2, z), hAt(x, z + 2) - hAt(x, z - 2)) / 4;
@@ -1338,8 +1446,16 @@ class Component extends DCLogic {
       m.userData.base = b; m.castShadow = false;
       return m;
     };
-    const gEmb = new THREE.PlaneGeometry(254.6, 190, 62, 44); gEmb.rotateX(-Math.PI / 2);
-    const embalse = baseOf(mk(gEmb, mat.agua, 'embalse', [-135.7, NIVEL, 0]));
+    // El embalse termina en el paramento (x = −10): no atraviesa el hormigón.
+    const gEmb = new THREE.PlaneGeometry(253, 190, 62, 44); gEmb.rotateX(-Math.PI / 2);
+    // Color según la profundidad: verde turquesa en la orilla, azul profundo en el centro.
+    {
+      const p = gEmb.attributes.position, col = [], bajo = new THREE.Color(0x8fc9bb), hondo = new THREE.Color(0x1f5c7d), c = new THREE.Color();
+      for (let i = 0; i < p.count; i++) { c.copy(bajo).lerp(hondo, ss(0, 13, NIVEL - hAt(p.getX(i) - 136.55, p.getZ(i)))); col.push(c.r, c.g, c.b); }
+      gEmb.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      mat.agua.vertexColors = true; mat.agua.color.setHex(0xffffff);
+    }
+    const embalse = baseOf(mk(gEmb, mat.agua, 'embalse', [-136.55, NIVEL, 0]));
     aguas.add(embalse); anim.embalse = embalse;
 
     const ribbon = (samples, material, name) => {
@@ -1394,7 +1510,10 @@ class Component extends DCLogic {
     const curvaAbajo = new THREE.CatmullRomCurve3(abajoPts);
 
     // canal de fuga (agua turbinada) desde la casa de máquinas al río
-    const fuga = fugaPts.map(([x, z, y], i) => ({ x, z, y: y + 0.9, w: lerp(15, 8.5, i / fugaPts.length) }));
+    // El agua turbinada aparece donde terminan los tubos de aspiración (x = 16).
+    // Mismo nivel que el río (cota de restitución), apenas por debajo para no superponerse.
+    const restitucion = x => prof(x)[0] + 2.5;
+    const fuga = fugaPts.filter(([x]) => x >= 15.6).map(([x, z], i, a) => ({ x, z, y: restitucion(x) - .05, w: lerp(15, 8.5, i / a.length) }));
     const canalFuga = baseOf(ribbon(fuga, mat.aguaRio, 'agua_canal_de_fuga'));
     aguas.add(canalFuga); anim.fuga = canalFuga;
 
@@ -1419,15 +1538,205 @@ class Component extends DCLogic {
       return mk(g, mat.concreto, nombre);
     };
     presa.add(bloque(P_ALTO, 29.5, -43, 'cuerpo_de_presa_norte'));
-    const shell=new THREE.Group();
-    presa.add(shell);
-    shell.add(bloque(P_ALTO,31,12,'muro_de_generacion'));
-    shell.add(mk(box(12,24,30),mat.concreto,'sala_de_generadores',[4,8,27]));
-    shell.add(mk(box(13,1,31),mat.aceroOsc,'cubierta',[4,20,27]));
-    for(const z of [12.5,22,32,42]){
-      presa.add(mk(box(21,14,.5),mat.concreto,'separador', [0,0,z]));
+    /* ---- central: bloque de unidades, sala de máquinas y playa de transformadores ---- */
+    // Referencia funcional: centrales de pie de presa como Yacyretá o Itaipú.
+    // Abajo, en hormigón, quedan los conductos, la cámara del rodete y los tubos
+    // de aspiración. Arriba, la sala aloja los generadores y el puente grúa.
+    // Las piezas llevan una etiqueta para los modos de visualización:
+    // 'frente' es la franja z < Z_CORTE (lado del vertedero) que el corte retira
+    // junto con el 'techo'. Así la unidad 3 queda cortada por su eje.
+    const Z0 = 12, Z1 = 43, Z_CORTE = 17, PISO = 15.3, TECHO = 30;
+    const central = new THREE.Group(); central.name = 'central';
+    presa.add(central);
+    // Busca la clave didáctica en el objeto o en sus contenedores.
+    const pickDe = o => { while (o && !o.userData.pick) o = o.parent; return o ? o.userData.pick : ''; };
+    // Junta mallas estáticas que comparten material y pieza didáctica.
+    // Menos llamadas de dibujo: importante en equipos con gráficos integrados.
+    const fundir = (grupo, clave = () => '') => {
+      grupo.updateMatrixWorld(true);
+      const inv = grupo.matrixWorld.clone().invert(), lotes = new Map(), quitar = [];
+      grupo.traverse(o => {
+        if (!o.isMesh || o.isInstancedMesh || o.userData.vivo) return;
+        const pick = pickDe(o), k = o.material.uuid + '|' + pick + '|' + clave(o);
+        if (!lotes.has(k)) lotes.set(k, { m: o.material, pick, datos: { ...o.userData }, partes: [] });
+        lotes.get(k).partes.push(o); quitar.push(o);
+      });
+      quitar.forEach(o => o.parent && o.parent.remove(o));
+      const mt = new THREE.Matrix4(), hechos = [];
+      for (const { m, pick, datos, partes } of lotes.values()) {
+        let n = 0;
+        const geos = partes.map(o => {
+          const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+          mt.multiplyMatrices(inv, o.matrixWorld); g.applyMatrix4(mt);
+          n += g.attributes.position.count; return g;
+        });
+        const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+        let off = 0;
+        for (const g of geos) {
+          const c = g.attributes.position.count;
+          pos.set(g.attributes.position.array, off * 3);
+          if (g.attributes.normal) nor.set(g.attributes.normal.array, off * 3);
+          if (g.attributes.uv) uv.set(g.attributes.uv.array, off * 2);
+          off += c; g.dispose();
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        geo.computeBoundingSphere();
+        const malla = new THREE.Mesh(geo, m);
+        malla.name = 'lote_' + (pick || m.name); malla.userData = { ...datos, pick };
+        malla.castShadow = malla.receiveShadow = true;
+        grupo.add(malla); hechos.push(malla);
+      }
+      return hechos;
+    };
+    // Coordenadas de textura en metros: el encofrado no se estira.
+    const uvMundo = (g, e = 16) => {
+      const { position: p, normal: n, uv } = g.attributes;
+      for (let i = 0; i < p.count; i++) {
+        const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i));
+        uv.setXY(i, (ax > .5 ? p.getZ(i) : p.getX(i)) / e, (ay > .5 ? p.getZ(i) : p.getY(i)) / e);
+      }
+      return g;
+    };
+    const losa = (x0, x1, y0, y1, z0, z1, m, nombre, tag = 'fondo', pick = 'central', detalle = false) => {
+      const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
+      g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      const o = mk(uvMundo(g), m, nombre);
+      Object.assign(o.userData, { tag, pick, detalle }); central.add(o); return o;
+    };
+    // Pieza que cruza el plano de corte: se parte en dos.
+    const partida = (x0, x1, y0, y1, m, nombre, pick = 'central', detalle = false) => {
+      losa(x0, x1, y0, y1, Z0, Z_CORTE, m, nombre + '_frente', 'frente', pick, detalle);
+      losa(x0, x1, y0, y1, Z_CORTE, Z1, m, nombre, 'fondo', pick, detalle);
+    };
+    const enZ = z => z < Z_CORTE ? 'frente' : 'fondo';
+    // Varilla de sección cuadrada entre dos puntos: barandas y pasamanos.
+    const varilla = (a, b, m, nombre, tag, grosor = .07) => {
+      const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length();
+      const o = mk(new THREE.BoxGeometry(grosor, l, grosor), m, nombre);
+      o.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+      o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+      Object.assign(o.userData, { tag, pick: 'central', detalle: true }); central.add(o); return o;
+    };
+    const baranda = (a, b, tag) => {
+      const l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(l / 2));
+      for (const h of [.55, 1.1]) varilla([a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], mat.amarillo, 'pasamanos', tag);
+      for (let k = 0; k <= n; k++) {
+        const x = lerp(a[0], b[0], k / n), z = lerp(a[2], b[2], k / n);
+        varilla([x, a[1], z], [x, a[1] + 1.1, z], mat.amarillo, 'parante', tag);
+      }
+    };
+
+    // Presa de gravedad en el tramo de las tomas.
+    for (const [z0, z1, tag] of [[Z0, Z_CORTE, 'frente'], [Z_CORTE, Z1, 'fondo']]) {
+      const b = bloque(P_ALTO, z1 - z0, z0, 'muro_de_tomas' + (tag === 'frente' ? '_frente' : ''));
+      Object.assign(b.userData, { tag, pick: 'toma' }); central.add(b);
     }
-    presa.add(mk(box(22,1,31),mat.concretoOsc,'base_de_central',[0,-6.55,27]));
+    losa(-9, -3.8, 26.1, 26.7, 34, Z1, mat.asfalto, 'calzada_sobre_tomas', 'fondo', 'presa');
+    // Infraestructura y bloque de unidades: el hormigón rodea los conductos.
+    partida(-1, 16, -15, 4, mat.concreto, 'infraestructura');
+    partida(14, 16, 4, PISO - .6, mat.concreto, 'relleno_bajo_playa');
+    partida(-1, 14, 4, PISO - .1, mat.concreto, 'bloque_de_unidades');
+    partida(-1, 13.4, PISO - .1, PISO, mat.pisoSala, 'piso_de_generadores');
+    // Sala de máquinas.
+    partida(-1.6, -1, PISO, TECHO, mat.concreto, 'muro_aguas_arriba');
+    partida(13.4, 14, PISO, 22, mat.concreto, 'muro_aguas_abajo');
+    partida(13.5, 13.8, 22, 28.4, mat.vidrioSala, 'ventanal');
+    partida(13.4, 14, 28.4, TECHO, mat.concreto, 'dintel');
+    losa(-1.6, 14, PISO, TECHO, Z0, Z0 + .6, mat.concreto, 'muro_lateral_sur', 'frente');
+    losa(-1.6, 14, PISO, TECHO, Z1 - .6, Z1, mat.concreto, 'muro_lateral_norte');
+    for (const z of [Z0 + .3, 19.5, 24.5, 29.5, 34.5, 39.5, Z1 - .3]) losa(14, 14.7, PISO - .6, TECHO + .9, z - .4, z + .4, mat.concretoOsc, 'pilastra', enZ(z));
+    losa(-1.9, 15, TECHO, TECHO + .7, Z0 - .3, Z1 + .3, mat.techo, 'cubierta', 'techo');
+    losa(3, 9, TECHO + .7, TECHO + 1.9, Z0 + 2.5, Z1 - 2.5, mat.vidrioSala, 'lucernario', 'techo');
+    for (let z = Z0 + 2.6; z < Z1; z += 5.15) losa(-1, 13.4, TECHO - 1.1, TECHO, z - .2, z + .2, mat.aceroOsc, 'cercha', 'techo', 'central', true);
+    // Puente grúa sobre carriles: monta y desmonta rodetes y rotores.
+    for (const x of [-.6, 13]) partida(x - .3, x + .3, 25.8, 26.4, mat.aceroOsc, 'carril_de_grua', 'central', true);
+    losa(-.6, 13, 26.4, 27.5, 31.2, 32.8, mat.amarillo, 'puente_grua', 'fondo', 'central', true);
+    losa(5, 7.6, 27.5, 28.5, 31, 33, mat.aceroOsc, 'carro_de_grua', 'fondo', 'central', true);
+    losa(6.2, 6.4, 21.6, 27.5, 31.9, 32.1, mat.aceroOsc, 'cable_de_grua', 'fondo', 'central', true);
+    losa(5.7, 6.9, 21, 21.6, 31.4, 32.6, mat.amarillo, 'gancho', 'fondo', 'central', true);
+    // Carcasas de los generadores, barandas y escaleras de mantenimiento.
+    this.channels.forEach((z, i) => {
+      // La mitad que mira hacia z negativo (θ entre 90° y 270°) es la que retira el corte.
+      for (const [inicio, frente] of [[Math.PI / 2, true], [-Math.PI / 2, false]]) {
+        const c = mk(new THREE.CylinderGeometry(4.3, 4.3, 3.8, 40, 1, false, inicio, Math.PI), mat.carcasa, 'carcasa_del_generador_' + (i + 1), [4, PISO + 1.9, z]);
+        Object.assign(c.userData, { tag: frente && z === Z_CORTE ? 'frente' : 'fondo', pick: 'generador' }); central.add(c);
+      }
+      const corte = z === Z_CORTE;
+      const anillo = mk(new THREE.TorusGeometry(4.05, .05, 6, 48), mat.amarillo, 'baranda_de_carcasa', [4, PISO + 4.9, z], [Math.PI / 2, 0, 0]);
+      Object.assign(anillo.userData, { tag: corte ? 'frente' : 'fondo', pick: 'central', detalle: true }); central.add(anillo);
+      for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 4, x = 4 + 4.05 * Math.cos(a), zz = z + 4.05 * Math.sin(a);
+        varilla([x, PISO + 3.8, zz], [x, PISO + 4.9, zz], mat.amarillo, 'parante', corte && zz < Z_CORTE ? 'frente' : 'fondo');
+      }
+      const zs = corte ? z + 3.2 : z - 3.2;
+      for (let k = 0; k < 19; k++) {
+        const x = 12.4 - k * .23;
+        losa(x - .23, x, PISO, PISO + (k + 1) * .2, zs - .6, zs + .6, mat.aceroOsc, 'escalon', enZ(zs), 'central', true);
+      }
+      for (const s of [-.62, .62]) varilla([12.4, PISO + 1, zs + s], [8.1, PISO + 4.9, zs + s], mat.amarillo, 'pasamanos', enZ(zs));
+    });
+    // Acceso norte desde la explanada de la subestación: puerta, rellano interior y escalera.
+    const yAcceso = 17.5;
+    losa(8, 13.2, yAcceso, yAcceso + 4.2, Z1 - .02, Z1 + .08, mat.aceroOsc, 'porton_de_acceso');
+    losa(8, 13.2, yAcceso - .3, yAcceso, 40.6, Z1 - .6, mat.aceroOsc, 'rellano', 'fondo', 'central', true);
+    for (let k = 0; k < 11; k++) {
+      const z = 40.6 - k * .27;
+      losa(11.4, 13.2, PISO, yAcceso - k * .2, z - .27, z, mat.aceroOsc, 'escalera_de_acceso', 'fondo', 'central', true);
+    }
+    baranda([8, yAcceso, 40.6], [11.4, yAcceso, 40.6], 'fondo');
+    // Playa de transformadores sobre las salidas de los tubos de aspiración.
+    partida(14, 23, PISO - .6, PISO, mat.concretoOsc, 'playa_de_transformadores');
+    for (const z of [Z0 + .6, 22, 32, Z1 - .6]) losa(16, 23, -14, PISO - .6, z - .6, z + .6, mat.concreto, 'pila_de_descarga', enZ(z));
+    // Muros cortafuego entre transformadores, como en las centrales reales.
+    for (const z of [22, 32]) losa(14.8, 22.4, PISO, PISO + 6.4, z - .2, z + .2, mat.concreto, 'muro_cortafuego');
+    baranda([22.9, PISO, Z0], [22.9, PISO, Z_CORTE], 'frente');
+    baranda([22.9, PISO, Z_CORTE], [22.9, PISO, Z1], 'fondo');
+    // Pasarela de compuertas sobre el coronamiento del bloque de tomas.
+    baranda([-9.2, 26.7, Z0], [-9.2, 26.7, Z_CORTE], 'frente');
+    baranda([-9.2, 26.7, Z_CORTE], [-9.2, 26.7, Z1], 'fondo');
+
+    const lotesCentral = fundir(central, o => o.userData.tag + '|' + (o.userData.detalle ? 1 : 0));
+    // Aristas técnicas: cian en rayos X y gris oscuro en el corte.
+    const aristaRayos = new THREE.LineBasicMaterial({ color: 0x7fdcff, transparent: true, opacity: .5, depthWrite: false });
+    const aristaCorte = new THREE.LineBasicMaterial({ color: 0x24323b, transparent: true, opacity: .55 });
+    lotesCentral.forEach(m => {
+      if (m.userData.detalle) return;
+      const a = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), aristaCorte);
+      a.name = 'aristas'; a.visible = false; m.add(a); m.userData.aristas = a;
+    });
+    const fantasma = new THREE.MeshStandardMaterial({ color: 0xbfe3f0, roughness: .5, transparent: true, opacity: .08, depthWrite: false, side: THREE.DoubleSide });
+    fantasma.name = 'fantasma';
+    // Mismo modelo y mismo estado: sólo cambian materiales y visibilidad.
+    anim.modoCentral = modo => {
+      central.traverse(o => {
+        if (!o.isMesh) return;
+        const d = o.userData, tag = d.tag;
+        if (!d.solido) { d.solido = o.material; d.sombra = o.castShadow; }
+        o.material = modo === 'rayos' && tag !== 'seccion' ? fantasma : d.solido;
+        o.castShadow = modo === 'rayos' ? false : d.sombra;
+        o.visible = tag === 'seccion' ? modo === 'corte'
+          : modo === 'corte' ? tag !== 'frente' && tag !== 'techo'
+          : modo === 'rayos' ? !d.detalle : true;
+        if (d.aristas) { d.aristas.visible = modo !== 'real'; d.aristas.material = modo === 'rayos' ? aristaRayos : aristaCorte; }
+      });
+      // Como en las láminas técnicas, el vertedero que queda delante del corte se dibuja transparente.
+      (anim.vertederoPiezas || []).forEach(o => {
+        if (!o.userData.solido) { o.userData.solido = o.material; o.userData.sombra = o.castShadow; }
+        o.material = modo === 'corte' ? fantasma : o.userData.solido;
+        o.castShadow = modo === 'corte' ? false : o.userData.sombra;
+      });
+    };
+    // Rayado técnico del plano de corte (la placa se arma con el conducto de la unidad 1).
+    const mSeccion = M(0xffffff, { roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2,
+      map: tex(256, (g, S) => {
+        g.fillStyle = '#ddd6c6'; g.fillRect(0, 0, S, S);
+        g.strokeStyle = 'rgba(88,74,58,.55)'; g.lineWidth = 3;
+        for (let k = -S; k < S * 2; k += 24) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + S, S); g.stroke(); }
+      }, .17, .17) });
+    const contornoCorte = [[-10, -14], [-1, -14], [-1, -15], [16, -15], [16, 4], [14, 4], [14, PISO], [0.84, PISO], [-3.6, 26], [-9, 26], [-10, 18]];
     const BW = 6.5, PW = 1.5, bahias = [];
     presa.add(bloque(P_ALTO, PW, -13.5, 'pila_del_vertedero_1'));
     for (let i = 0; i < 3; i++) {
@@ -1450,28 +1759,48 @@ class Component extends DCLogic {
     mAguaVert.roughnessMap.needsUpdate = true;
     mAguaVert.roughnessMap.repeat.set(2, 6);
     mAguaVert.bumpMap=mAguaVert.roughnessMap;
+    // Textura clara con vetas. El color por vértice tiñe el agua compacta de la
+    // cresta y deja blanca la mezcla de agua y aire de la rápida.
     mAguaVert.map=tex(256,(g,S)=>{
-      g.fillStyle='#8abccd'; g.fillRect(0,0,S,S);
-      for(let i=0;i<650;i++){
-        g.fillStyle='rgba(246,255,255,.26)';
-        g.fillRect(Math.random()*S,Math.random()*S,Math.random()*4,Math.random()*95);
+      g.fillStyle='#e4f0f3'; g.fillRect(0,0,S,S);
+      for(let i=0;i<900;i++){
+        g.fillStyle=i%3?'rgba(255,255,255,.55)':'rgba(120,160,175,.22)';
+        g.fillRect(Math.random()*S,Math.random()*S,1+Math.random()*4,20+Math.random()*110);
       }
     },2,3);
-    mAguaVert.color.setHex(0xffffff);
+    mAguaVert.color.setHex(0xffffff); mAguaVert.vertexColors=true;
+    mAguaVert.opacity=.93; mAguaVert.roughness=.32; mAguaVert.metalness=.05;
     const compuertas=[],chutes=[],espumaVert=[];
     mAguaVert.side=THREE.DoubleSide; mAguaVert.depthWrite=false;
     // Superficie continua de descarga con transición redondeada al cuenco.
-    const run=48, across=12;
+    const run=56, across=12;
     const lip=new THREE.CatmullRomCurve3([
-      [-9,13.1],[-4,13.1],[.6,13.1],[2.2,12.8],[3.7,9.3],[6.6,2.3],[8.4,-1.4],[10,-2.1],[13,-2.85]
+      [-8.9,13.1],[-4,13.1],[.6,13.1],[2.2,12.8],[3.7,9.3],[6.6,2.3],[8.4,-1.4],[10,-2.1],[13,-2.85]
     ].map(([x,y])=>new THREE.Vector3(x,y,0)));
-    const bed=Array.from({length:run+1},(_,i)=>lip.getPointAt(i/run));
-    const sheet=(z,material,name)=>{
-      const geo=new THREE.PlaneGeometry(1,1,across,run);
-      const p=geo.attributes.position;
-      bed.forEach((v,i)=>{
-        for(let j=0;j<=across;j++)p.setXYZ(i*(across+1)+j,v.x,v.y,z+(.5-j/across)*(BW-.18));
+    // Tres filas delante de la compuerta, donde el agua está a la cota del embalse.
+    const AHEAD=3;
+    const bed=[-10.3,-9.6,-9].map(x=>new THREE.Vector3(x,13.1,0))
+      .concat(Array.from({length:run+1},(_,i)=>lip.getPointAt(i/run)));
+    const rows=bed.length-1;
+    // Normal hacia afuera del lecho, para medir el tirante perpendicular a la rápida.
+    const bedNormal=bed.map((v,i)=>{
+      const a=bed[Math.max(0,i-1)], b=bed[Math.min(rows,i+1)];
+      const tx=b.x-a.x, ty=b.y-a.y, l=Math.hypot(tx,ty)||1;
+      return [-ty/l, tx/l];
+    });
+    const tint=[new THREE.Color(0x4f93aa),new THREE.Color(0xf3f9fb)];
+    const sheet=(z,material,name,from=0)=>{
+      const pts=bed.slice(from), geo=new THREE.PlaneGeometry(1,1,across,pts.length-1);
+      const p=geo.attributes.position, colors=[], c=new THREE.Color();
+      pts.forEach((v,i)=>{
+        // La aireación empieza donde la rápida se empina.
+        c.copy(tint[0]).lerp(tint[1],ss(.3,.62,(i+from-AHEAD)/run));
+        for(let j=0;j<=across;j++){
+          p.setXYZ(i*(across+1)+j,v.x,v.y,z+(.5-j/across)*(BW-.18));
+          colors.push(c.r,c.g,c.b);
+        }
       });
+      geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
       geo.computeVertexNormals();
       const mesh=mk(geo,material,name);
       mesh.frustumCulled=false;
@@ -1491,40 +1820,76 @@ class Component extends DCLogic {
       presa.add(mk(box(3.4, 1, BW + 1), mat.aceroOsc, 'viga_de_izaje_' + n, [-8.4, 27.6, z]));
       presa.add(mk(box(2, 2.2, 2.6), mat.acero, 'winche_' + n, [-8.4, 28.9, z]));
       for (const s of [-1, 1]) presa.add(mk(cyl(0.12, 0.12, 9, 6), mat.aceroOsc, 'cable_de_izaje_' + n, [-8.4, 23.5, z + s * 1.6]));
-      const ramp=sheet(z,mat.concreto,'canal_de_descarga_'+n);
+      const ramp=sheet(z,mat.concreto,'canal_de_descarga_'+n,AHEAD);
       ramp.position.y=-.09;
       const stream=sheet(z,mAguaVert,'lamina_de_agua_'+n);
       stream.castShadow=false;chutes.push(stream);
 
-      for(let k=0;k<48;k++){
-        const spray=k<26;
-        const s=mk(new THREE.SphereGeometry(spray ? .08:.42,6,5),mat.espuma,'impacto_'+n+'_'+k);
+      for(let k=0;k<64;k++){
+        const spray=k<38;
+        const s=mk(new THREE.SphereGeometry(spray ? .1:.42,9,7),mat.espuma,'impacto_'+n+'_'+k);
         s.castShadow=false;
-        s.userData={spray,z:z+rand(-2.3,2.3),v:rand(2,5),phase:k/48};
+        s.userData={spray,z:z+rand(-2.8,2.8),v:rand(2.5,6.5),phase:k/64};
         espumaVert.push(s); presa.add(s);
       }
 
     });
-    anim.compuertas=compuertas; anim.chutes=chutes;
+    // Resalto hidráulico en el cuenco: la lámina rápida choca con el agua lenta,
+    // sube en un rodillo blanco y disipa energía antes de seguir por el río.
+    const boilX=30, boilZ=16;
+    const boil=mk(new THREE.PlaneGeometry(1,1,boilX,boilZ),new THREE.MeshStandardMaterial({
+      color:0xffffff, roughness:.75, transparent:true, opacity:.92, depthWrite:false,
+      map:tex(256,(g,S)=>{
+        g.fillStyle='#f2f8fa'; g.fillRect(0,0,S,S);
+        for(let i=0;i<500;i++){
+          g.fillStyle=i%2?'rgba(255,255,255,.8)':'rgba(150,185,198,.28)';
+          g.beginPath(); g.arc(Math.random()*S,Math.random()*S,2+Math.random()*14,0,7); g.fill();
+        }
+      },3,2)
+    }),'resalto_hidraulico');
+    boil.castShadow=false; boil.frustumCulled=false; boil.visible=false;
+    presa.add(boil);
+    anim.compuertas=compuertas; anim.chutes=chutes; anim.boil=boil;
     anim.espumaVert = espumaVert; anim.mAguaVert = mAguaVert;
 
     root.add(presa);
-    // Rótulos anclados a la maqueta, orientados a la cámara.
-    const tag=(name,x,y,z,width,color)=>{
-      const canvas=document.createElement('canvas'); canvas.width=384; canvas.height=96;
-      const ctx=canvas.getContext('2d');
-      ctx.fillStyle=color; ctx.beginPath(); ctx.roundRect(0,0,384,96,20); ctx.fill();
-      ctx.fillStyle='white';ctx.font='bold 52px Arial';ctx.textAlign='center';
-      ctx.fillText(name,192,67);
-      const map=new THREE.CanvasTexture(canvas); map.colorSpace=THREE.SRGBColorSpace;
-      const label=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,depthWrite:false}));
-      label.position.set(x,y,z); label.scale.set(width,width/4,1);label.renderOrder=20;root.add(label);
+    // Rótulos anclados a su componente. Mantienen un tamaño fijo en pantalla,
+    // se atenúan con la distancia, ceden el lugar si se superponen y, cuando
+    // el rótulo está separado de la pieza, una línea indica a qué se refiere.
+    const rotulos = [];
+    const tag = (name, x, y, z, width, color, op = {}) => {
+      const fuente = 'bold 50px Arial', medida = document.createElement('canvas').getContext('2d');
+      medida.font = fuente;
+      const ancho = Math.ceil(medida.measureText(name).width) + 52;
+      const canvas = document.createElement('canvas'); canvas.width = ancho; canvas.height = 92;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(0, 0, ancho, 92, 18); ctx.fill();
+      ctx.fillStyle = 'white'; ctx.font = fuente; ctx.textAlign = 'center';
+      ctx.fillText(name, ancho / 2, 64);
+      const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
+      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, depthWrite: false, transparent: true }));
+      label.name = 'rotulo_' + name; label.position.set(x, y, z); label.renderOrder = 20; root.add(label);
+      label.userData.pick = op.pick || '';
+      const r = { label, aspecto: ancho / 92, alto: op.alto || (width < 5 ? 19 : 23), want: op.want, max: op.max || 520, prioridad: op.prioridad ?? 5 };
+      if (op.ancla) {
+        r.ancla = new THREE.Vector3(...op.ancla);
+        const g = new THREE.BufferGeometry().setFromPoints([r.ancla, label.position.clone()]);
+        r.linea = new THREE.Line(g, new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true }));
+        r.linea.renderOrder = 19; r.linea.frustumCulled = false; r.linea.name = 'linea_' + name; root.add(r.linea);
+        r.punto = mk(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true }), 'ancla_' + name, op.ancla);
+        r.punto.renderOrder = 19; r.punto.userData.vivo = true; root.add(r.punto);
+      }
+      rotulos.push(r); rotulos.sort((a, b) => a.prioridad - b.prioridad);
       return label;
     };
-    const spillTag=tag('Vertedero',10,12,0,14,'#864016');
+    // El vertedero se rotula sobre la cresta, no sobre la rápida.
+    const general = () => !this.vistaExpuesta && this.profile < 0;
+    tag('Vertedero', -2, 31, -8, 14, '#864016', { ancla: [-1, 14.6, -.75], want: general, pick: 'vertedero', prioridad: 1 });
     const machines=new THREE.Group();
     root.add(machines);
-    const vertical=5, bore=3.2, pitch=Math.PI/8, blades=6;
+    // El rodete va a la cota del agua de restitución (unos −2 m): así se evita la cavitación
+    // y la boca del tubo de aspiración queda sumergida. El generador sigue en la sala (y = 17).
+    const vertical=-2, Y_GEN=17, bore=3.2, pitch=Math.PI/8, blades=6;
     const interval=2*Math.PI/(blades*pitch);
     const brass=new THREE.MeshStandardMaterial({color:0xffb432,roughness:.38,metalness:.32,emissive:0x542600});
     const blade=new THREE.BoxGeometry(1,1,1,20,14,1);
@@ -1550,13 +1915,15 @@ class Component extends DCLogic {
       runner.add(mk(cyl(1.04,.16,1.45,36),mat.acero,'cono',[0,-1.72,0]));
       for(let i=0;i<blades;i++)
         runner.add(mk(blade,i?brass:white,'alabe_'+i,[0,0,0],[0,i*2*Math.PI/blades,0]));
-      const shaft=mk(cyl(.48,.48,12,32),mat.acero,'eje_vertical',[0,6,0]);
-      const generator=mk(cyl(2.75,2.75,3.35,40),mat.cobre,'rotor_del_generador',[0,12,0]);
+      const largoEje=Y_GEN-vertical;
+      const shaft=mk(cyl(.48,.48,largoEje,32),mat.acero,'eje_vertical',[0,largoEje/2,0]);
+      const generator=mk(cyl(2.75,2.75,3.35,40),mat.cobre,'rotor_del_generador',[0,largoEje,0]);
       const hiddenRotor=new THREE.MeshBasicMaterial({visible:false});
       generator.add(mk(box(.35,3.38,.6),brass,'marca_rotor',[2.68,0,0]));
       runner.add(shaft,generator);
-      const stator=mk(new THREE.TorusGeometry(3.15,.35,12,48),mat.aceroOsc,'estator',[4,15.45,z],[Math.PI/2,0,0]);
-      group.add(stator);
+      runner.userData.pick='rodete'; shaft.userData.pick='eje'; generator.userData.pick='generador';
+      const stator=mk(new THREE.TorusGeometry(3.15,.35,12,48),mat.aceroOsc,'estator',[4,Y_GEN,z],[Math.PI/2,0,0]);
+      group.add(stator); stator.userData.pick='generador';
       // Corte del alternador. Dos polos visibles simbolizan el conjunto multipolar.
       const induction=new THREE.Group();
       induction.position.set(4,17,z);group.add(induction);
@@ -1588,36 +1955,61 @@ class Component extends DCLogic {
       }
       const genNotes=[tag('Bobinas',-1,19,z,3.2,'#97511d'),tag('Rotor',6.4,20,z,3.1,'#61419e')];
       // Longitud de arco desde el embalse. Dos codos de radio mayor que el conducto.
-      const top=16+2*Math.PI, mid=top+3, bottom=top+6;
+      const top=10+2*Math.PI, mid=top+3, bottom=top+6;
       const exit=bottom+4.5*Math.PI/2, length=exit+7.5;
       const route=new THREE.Curve();
       route.getPoint=(u,out=new THREE.Vector3())=>{
         const s=u*length;
-        if(s<16) return out.set(s-16,12,z);
+        if(s<10) return out.set(s-10,vertical+7,z);
         if(s<top){
-          const a=(s-16)/4;
-          return out.set(4*Math.sin(a),8+4*Math.cos(a),z);
+          const a=(s-10)/4;
+          return out.set(4*Math.sin(a),vertical+3+4*Math.cos(a),z);
         }
         if(s<bottom) return out.set(4,vertical+mid-s,z);
         if(s<exit){
           const a=(s-bottom)/4.5;
-          return out.set(8.5-4.5*Math.cos(a),2-4.5*Math.sin(a),z);
+          return out.set(8.5-4.5*Math.cos(a),vertical-3-4.5*Math.sin(a),z);
         }
-        return out.set(8.5+s-exit,-2.5,z);
+        return out.set(8.5+s-exit,vertical-7.5,z);
       };
       const wall=new THREE.TubeGeometry(route,180,bore,48,false);
-      // Difusor bajo el rodete. La boca completa queda sumergida.
+      // Difusor bajo el rodete: el radio crece 30 % y la boca queda sumergida bajo el agua de restitución.
       const p=wall.attributes.position, center=new THREE.Vector3(), v=new THREE.Vector3();
       for(let j=0;j<p.count;j++){
         const u=Math.floor(j/49)/180;
-        const k=1+.075*ss(mid+1,length,u*length);
+        const k=1+.3*ss(mid+1,length,u*length);
         route.getPoint(u,center);
         v.fromBufferAttribute(p,j).sub(center).multiplyScalar(k).add(center);
         p.setXYZ(j,v.x,v.y,v.z);
       }
       wall.computeVertexNormals();
-      const liquid=new THREE.MeshBasicMaterial({color:0x009fd7,transparent:true,opacity:.33,depthWrite:false,side:THREE.DoubleSide});
-      const duct=mk(wall,liquid,'conducto_Kaplan');
+      // Conducto forzado en azul y tubo de aspiración en verde azulado.
+      const tinte=[], cAzul=new THREE.Color(0x0aa0dc), cVerde=new THREE.Color(0x19c2a0), cT=new THREE.Color();
+      for(let j=0;j<p.count;j++){ cT.copy(cAzul).lerp(cVerde,ss(mid-.5,mid+1.5,Math.floor(j/49)/180*length)); tinte.push(cT.r,cT.g,cT.b); }
+      wall.setAttribute('color',new THREE.Float32BufferAttribute(tinte,3));
+      const liquid=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.33,depthWrite:false,side:THREE.DoubleSide});
+      // Placa del corte técnico por el eje de esta unidad, con el hueco del conducto.
+      if(z===Z_CORTE){
+        const seccion=new THREE.Shape();
+        contornoCorte.forEach(([x,y],k)=>k?seccion.lineTo(x,y):seccion.moveTo(x,y));
+        const izq=[],der=[],c1=new THREE.Vector3(),c2=new THREE.Vector3();
+        for(let k=0;k<=200;k++){
+          const u=k/200; route.getPoint(u,c1); if(c1.x<-9.7||c1.x>15.6) continue;
+          route.getPoint(Math.min(1,u+.002),c2);
+          const tx=c2.x-c1.x, ty=c2.y-c1.y, l=Math.hypot(tx,ty)||1;
+          const r=bore*(1+.3*ss(mid+1,length,u*length))+.06;
+          izq.push([c1.x-ty/l*r,c1.y+tx/l*r]); der.push([c1.x+ty/l*r,c1.y-tx/l*r]);
+        }
+        const hueco=new THREE.Path();
+        [...izq,...der.reverse()].forEach(([x,y],k)=>k?hueco.lineTo(x,y):hueco.moveTo(x,y));
+        seccion.holes.push(hueco);
+        const placa=mk(new THREE.ShapeGeometry(seccion),mSeccion,'plano_de_corte',[0,0,Z_CORTE-.06]);
+        Object.assign(placa.userData,{tag:'seccion',pick:'central'});
+        placa.visible=false; central.add(placa);
+      }
+      const duct=mk(wall,liquid,'conducto_Kaplan'); duct.userData.pick='conducto';
+      // En el corte, el conducto de esta unidad se secciona por el mismo plano que el hormigón.
+      const planoCorte=new THREE.Plane(new THREE.Vector3(0,0,1),-Z_CORTE); let seccionado=false;
       duct.renderOrder=2;group.add(duct);
       // Sección cerrada en todo el perímetro, con bocas hidráulicas abiertas.
       const liner=mk(wall,new THREE.MeshPhongMaterial({
@@ -1626,24 +2018,41 @@ class Component extends DCLogic {
       group.add(liner);
       const whirl=new THREE.InstancedMesh(new THREE.SphereGeometry(.06,5,3),new THREE.MeshBasicMaterial({color:0x94e7e9}),42);
       whirl.frustumCulled=false;whirl.name='estela_del_rodete';group.add(whirl);
-      for(const y of [3.9,6.1]){
+      for(const y of [vertical-1.1,vertical+1.1]){
         group.add(mk(new THREE.TorusGeometry(bore,.105,10,64),mat.aceroOsc,'anillo_de_descarga',[4,y,z],[Math.PI/2,0,0]));
       }
-      const gate=mk(box(.45,6.4,6.5),new THREE.MeshStandardMaterial({color:0xeeb039}),'toma_'+(index+1),[-10.5,12,z]);
-      group.add(gate);
+      const gate=mk(box(.45,6.4,6.5),new THREE.MeshStandardMaterial({color:0xeeb039}),'toma_'+(index+1),[-10.4,vertical+7,z]);
+      group.add(gate); gate.userData.pick='toma';
+      // Distribuidor: álabes directrices que giran para abrir o cerrar el paso hacia el rodete.
+      const distribuidor=new THREE.Group(); distribuidor.name='distribuidor'; distribuidor.userData.pick='distribuidor';
+      distribuidor.position.set(4,vertical+2.4,z); group.add(distribuidor);
+      const alabesDir=[];
+      for(let k=0;k<16;k++){
+        const pivote=new THREE.Group(); pivote.rotation.y=k*Math.PI/8; distribuidor.add(pivote);
+        const alabe=mk(box(.08,.9,1.2),mat.amarillo,'alabe_directriz',[2.45,0,0]); pivote.add(alabe); alabesDir.push(alabe);
+      }
+      distribuidor.add(mk(new THREE.TorusGeometry(3.05,.09,6,48),mat.aceroOsc,'anillo_de_regulacion',[0,.5,0],[Math.PI/2,0,0]));
       const trace=new THREE.InstancedMesh(new THREE.ConeGeometry(.19,.65,8),new THREE.MeshBasicMaterial({color:0xcaffff}),80);
       trace.name='trazadores'; trace.frustumCulled=false; group.add(trace);
       const wake=new THREE.InstancedMesh(new THREE.SphereGeometry(1,6,4),new THREE.MeshBasicMaterial({transparent:true,opacity:.48,color:0x99e1ed,depthWrite:false}),48);
       wake.name='estela_sumergida'; wake.frustumCulled=false; group.add(wake);
       const cursor=new THREE.Object3D(), tangent=new THREE.Vector3();
-      const notes=[['Generador',11,17],['Eje',10,13.7],['Rodete',11,5],['Entrada',-6,19],['Salida',13,1.9]].map(
+      const notes=[['Generador',11,Y_GEN],['Eje',10,9],['Rodete',11,vertical],['Entrada',-6,vertical+12],['Salida',14,vertical-5]].map(
         ([text,x,y],k)=>tag(text,x,y,z,6.6,['#7743a1','#94610d','#98610c','#007e89','#007e89'][k]));
       let travel=0, discharge=0;
       return (f,dt)=>{
         const profile=this.profile===index;
+        // En el modo realista la unidad queda dentro del hormigón: sólo se ve la compuerta de toma.
+        const oculto=this.mode==='real' && !this.vistaExpuesta;
+        const cortar=this.mode==='corte' && !this.vistaExpuesta && z===Z_CORTE;
+        if(cortar!==seccionado){
+          seccionado=cortar;
+          for(const m of [liquid,liner.material]){ m.clippingPlanes=cortar?[planoCorte]:null; m.needsUpdate=true; }
+        }
+        group.children.forEach(c=>c.visible=true);
         group.visible=this.profile<0 || profile;
         title.visible=this.interior && this.profile<0 && (!this.teach || this.closeUp);
-        title.position.set(this.closeUp?-3:-14,this.closeUp?5:17,z);
+        title.position.set(this.closeUp?-3:-14,this.closeUp?vertical+3:vertical+12,z);
         notes.forEach(label=>label.visible=profile&&!this.detail);
         generator.visible=stator.visible=!this.closeUp;
         const showGen=profile && this.detail;
@@ -1653,9 +2062,11 @@ class Component extends DCLogic {
         genNotes.forEach(label=>label.visible=showGen);
         if(showGen)copper.emissive.setRGB(.25*f*this.efficiency,.08*f*this.efficiency,0);
         shaft.scale.y=this.closeUp ? .12 : 1;
-        shaft.position.y=6*shaft.scale.y;
-        gate.position.y=12+6.4*f;
+        shaft.position.y=largoEje/2*shaft.scale.y;
+        gate.position.y=vertical+7+(f>0?6.6:0);
         gate.material.color.setHex(f?0xffac32:0xbe3825);
+        // Cerrado: los álabes quedan tangentes y se tocan. Abierto: casi radiales.
+        alabesDir.forEach(a=>a.rotation.y=(1-f)*1.25+.15);
         liquid.opacity=f ? (this.closeUp ? .14 : .27) : .07;
         // Los paquetes pasan entre palas. La separación depende del caudal
         // y la fase de cruce sigue al eje, incluso al cambiar la apertura.
@@ -1664,7 +2075,7 @@ class Component extends DCLogic {
         discharge=(discharge+dt*f)%1;
         trace.count=0;
         cursor.scale.setScalar(1);
-        if(f && group.visible){
+        if(f && group.visible && !oculto){
           // Cuatro líneas a radio 2,35. Sus ángulos ±30° y ±150° coinciden
           // con los huecos helicoidales durante todo el cruce del rodete.
           for(const lane of [-5,-1,1,5]){
@@ -1680,15 +2091,8 @@ class Component extends DCLogic {
               cursor.position.x-=normal*tangent.y;
               cursor.position.y+=normal*tangent.x;
               cursor.position.z+=lateral;
-              // En la toma parcial sólo se usa la sección libre bajo la compuerta.
-              if(s<15){
-                const opening=1-ss(.65,4,Math.abs(s-5.5));
-                const scale=1-opening*(1-f);
-                cursor.position.y-=(bore+normal)*(1-scale);
-                cursor.position.z=z+lateral*Math.sqrt(scale);
-                cursor.scale.setScalar(Math.min(1,scale*5));
-              }
-              if(s>=15) cursor.scale.setScalar(1);
+              // La compuerta queda abierta: la densidad de trazadores ya sigue al caudal.
+              cursor.scale.setScalar(1);
               cursor.quaternion.setFromUnitVectors(axis,tangent);
               cursor.updateMatrix();trace.setMatrixAt(trace.count++,cursor.matrix);
             }
@@ -1697,28 +2101,29 @@ class Component extends DCLogic {
         }
         // Mezcla en la salida inundada, sin espuma dentro de la tubería.
         whirl.visible=f>0 && !this.closeUp && this.quality!=='Baja';
-        if(whirl.visible && group.visible){
+        if(whirl.visible && group.visible && !oculto){
           cursor.quaternion.identity();
           for(let j=0;j<42;j++){
             const u=(discharge*2+j/42)%1, angle=2.4*j+3*u;
             const radius=1.4+.95*Math.sin(j*4.14)*u;
-            cursor.position.set(4+radius*Math.cos(angle),3.87-1.86*u,z+radius*Math.sin(angle));
+            cursor.position.set(4+radius*Math.cos(angle),vertical-1.13-1.86*u,z+radius*Math.sin(angle));
             cursor.scale.setScalar((1-u)*Math.sqrt(f));
             cursor.updateMatrix();whirl.setMatrixAt(j,cursor.matrix);
           }
           whirl.instanceMatrix.needsUpdate=true;
         }
         wake.visible=!!f && !profile;
-        if(wake.visible && group.visible){
+        if(wake.visible && group.visible && !oculto){
           cursor.quaternion.identity();
           for(let j=0;j<48;j++){
             const u=(discharge+j/48)%1, theta=17*j+u*5;
-            cursor.position.set(16+u*8,-2.5+u*3.4+Math.cos(theta)*.45,z+Math.sin(theta)*(1+u*1.7));
+            cursor.position.set(16+u*8,vertical-7.5+u*5.4+Math.cos(theta)*.45,z+Math.sin(theta)*(1+u*1.7));
             cursor.scale.set(.48,.08,.14).multiplyScalar(Math.sqrt(f)*(1-u*.6));
             cursor.updateMatrix();wake.setMatrixAt(j,cursor.matrix);
           }
           wake.instanceMatrix.needsUpdate=true;
         }
+        if(oculto) group.children.forEach(c=>{ if(c!==gate) c.visible=false; });
       };
     });
 
@@ -1740,42 +2145,184 @@ class Component extends DCLogic {
     }
     anim.espumaRio = espumaRio; anim.curvaAbajo = curvaAbajo;
 
-    /* ================= subestación y líneas ================= */
+    /* ================= sistema eléctrico ================= */
+    // Generador (13,8 kV) → transformador elevador → subestación elevadora →
+    // línea de alta tensión (132 kV) → subestación reductora (13,2 kV) →
+    // transformador de poste (220/380 V) → ciudad. Tensiones típicas, ilustrativas.
+    // Los conductores son pletinas o cables finos sobre aisladores de porcelana:
+    // no tienen el aspecto de un conducto de agua.
     const electrico = new THREE.Group(); electrico.name = 'sistema_electrico';
-    const ySub = 7;
-    const trafo = (x, z, n) => {
-      const g = new THREE.Group(); g.name = 'transformador_' + n; g.position.set(x, ySub, z);
+    const ySub = 17.5, yRed = 4.6;
+    const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+    const cables = new THREE.Group(); cables.name = 'conductores'; electrico.add(cables);
+    // Recorridos de los pulsos: cada uno conoce la potencia que transporta (0 a 1).
+    const rutas = [];
+    // Una sola escala para todos los tramos: la potencia que transporta cada uno sobre la
+    // máxima de la central (240 m³/s, 18,7 m, 90 %: unos 39,6 MW). Así un tramo que lleva
+    // menos energía nunca brilla más que el que lo alimenta.
+    const P_MAX = 39.6, DEMANDA_MW = 10;
+    const vis = P => P > .15 ? .3 + .7 * Math.min(1, P / P_MAX) : 0;
+    const potUnidad = i => () => vis(this.pUnidad ? this.pUnidad[i] : 0);
+    const potTotal = () => vis(this.pSuave || 0);
+    const potCiudad = () => vis(Math.min(this.pSuave || 0, DEMANDA_MW));
+    const potExporta = () => vis(Math.max(0, (this.pSuave || 0) - DEMANDA_MW));
+    const camino = pts => { const c = new THREE.CurvePath(); for (let k = 0; k < pts.length - 1; k++) c.add(new THREE.LineCurve3(pts[k], pts[k + 1])); return c; };
+    const recta = (a, b, grosor, m, nombre, padre, pick, pletina = false) => {
+      const d = new THREE.Vector3().subVectors(b, a), l = d.length(); if (l < 1e-3) return null;
+      const o = mk(pletina ? box(grosor * .3, l, grosor) : cyl(grosor, grosor, l, 6), m, nombre);
+      o.position.copy(a).add(b).multiplyScalar(.5);
+      o.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize());
+      o.userData.pick = pick; padre.add(o); return o;
+    };
+    const hacerCable = (p0, p1, sag, nombre, pick, potencia, n = 2, radio = .05) => {
+      const mid = new THREE.Vector3().lerpVectors(p0, p1, .5); mid.y -= sag;
+      const q1 = new THREE.Vector3().lerpVectors(p0, mid, .5); q1.y -= sag * .35;
+      const q2 = new THREE.Vector3().lerpVectors(mid, p1, .5); q2.y -= sag * .35;
+      const curva = new THREE.CatmullRomCurve3([p0, q1, mid, q2, p1]);
+      const o = mk(new THREE.TubeGeometry(curva, 18, radio, 5, false), mat.conductor, nombre);
+      o.userData.pick = pick; cables.add(o);
+      if (potencia) rutas.push({ curva, potencia, n });
+      return curva;
+    };
+    const gNucleo = new THREE.CylinderGeometry(.15, .15, 1, 8), gAleta = new THREE.CylinderGeometry(.38, .38, .1, 12);
+    // Aislador de porcelana: núcleo con aletas, apoyado o colgado.
+    const aislador = (x, y, z, alto, padre, pick, colgado = false) => {
+      const s = colgado ? -1 : 1, n = Math.max(3, Math.round(alto / .32));
+      const nucleo = mk(gNucleo, mat.porcelana, 'aislador', [x, y + s * alto / 2, z]);
+      nucleo.scale.y = alto; nucleo.userData.pick = pick; padre.add(nucleo);
+      for (let k = 0; k < n; k++) {
+        const a = mk(gAleta, mat.porcelana, 'aleta', [x, y + s * (k + .5) * alto / n, z]);
+        a.userData.pick = pick; padre.add(a);
+      }
+      return V3(x, y + s * alto, z);
+    };
+    const soporte = (x, y0, y1, z, ancho, m, padre, pick, nombre = 'soporte') => {
+      const o = mk(box(ancho, y1 - y0, ancho), m, nombre, [x, (y0 + y1) / 2, z]); o.userData.pick = pick; padre.add(o); return o;
+    };
+    // Transformador: cuba, radiadores, bornes de alta (arriba) y caja de bornes de baja.
+    const trafo = (x, y, z, n, escala, pick, giro = 0) => {
+      const g = new THREE.Group(); g.name = 'transformador_' + n; g.position.set(x, y, z);
+      g.scale.setScalar(escala); g.rotation.y = giro; g.userData.pick = pick;
       g.add(mk(box(12, 0.6, 10), mat.concretoOsc, 'base_trafo_' + n, [0, 0.3, 0]));
       g.add(mk(box(9, 7, 7), mat.aceroOsc, 'cuba_del_transformador_' + n, [0, 4.1, 0]));
       for (let i = 0; i < 9; i++) g.add(mk(box(0.35, 5, 1.7), mat.acero, 'radiador_' + n + '_' + i, [-4.8, 4, -3.4 + i * 0.85]));
       for (let i = 0; i < 3; i++) {
-        g.add(mk(cyl(0.55, 0.8, 4.6, 12), mat.muroB, 'bushing_' + n + '_' + i, [1.2, 9.8, -2.4 + i * 2.4]));
-        for (let k = 0; k < 4; k++) g.add(mk(cyl(1.05, 1.05, 0.22, 12), mat.muroB, 'aleta_' + n + '_' + i + '_' + k, [1.2, 8.2 + k * 1.1, -2.4 + i * 2.4]));
+        g.add(mk(cyl(0.55, 0.8, 4.6, 12), mat.porcelana, 'borne_de_alta_' + n + '_' + i, [1.2, 9.8, -2.4 + i * 2.4]));
+        for (let k = 0; k < 4; k++) g.add(mk(cyl(1.05, 1.05, 0.22, 12), mat.porcelana, 'aleta_' + n + '_' + i + '_' + k, [1.2, 8.2 + k * 1.1, -2.4 + i * 2.4]));
       }
-      return g;
+      g.add(mk(box(1.8, 1.4, 1.8), mat.acero, 'bornes_de_baja_' + n, [-2.6, 8.3, 0]));
+      g.add(mk(cyl(.9, .9, 3.4, 16), mat.acero, 'tanque_de_expansion_' + n, [-1, 9.4, 2.6], [Math.PI / 2, 0, 0]));
+      electrico.add(g); g.updateMatrixWorld(true);
+      return {
+        bt: g.localToWorld(V3(-2.6, 8.3, 0)),
+        at: [-2.4, 0, 2.4].map(dz => g.localToWorld(V3(1.2, 12.1, dz)))
+      };
     };
-    electrico.add(trafo(22, 62, 1), trafo(37, 62, 2));
-    const portico = new THREE.Group(); portico.name = 'portico_de_salida';
-    portico.position.set(30, ySub, 76);
-    for (const x of [-11, 11]) { portico.add(mk(box(1.1, 15, 1.1), mat.acero, 'columna_portico', [x, 7.5, 0])); portico.add(mk(box(1.1, 15, 1.1), mat.acero, 'columna_portico_b', [x, 7.5, 6])); }
-    portico.add(mk(box(24, 0.9, 0.9), mat.acero, 'viga_portico_1', [0, 14.6, 0]));
-    portico.add(mk(box(24, 0.9, 0.9), mat.acero, 'viga_portico_2', [0, 14.6, 6]));
-    for (let i = 0; i < 3; i++) {
-      portico.add(mk(cyl(0.4, 0.4, 3.2, 10), mat.muroB, 'aislador_portico_' + i, [-8 + i * 8, 12.4, 0]));
-      portico.add(mk(box(1.3, 4.6, 1.3), mat.aceroOsc, 'seccionador_' + i, [-8 + i * 8, 2.3, 3]));
-    }
-    electrico.add(portico);
+    const FASES = [0x7a4a2a, 0x262626, 0x8f9498].map(c => M(c, { roughness: .5, metalness: .2 })); // L1 marrón, L2 negro, L3 gris (IEC)
 
+    // Generador → interruptor de generador → transformador elevador, por pletinas de cobre.
+    const X_TRAFO = 18.5, BAHIAS = [18, 30, 42];
+    const elevadores = this.channels.map((z, i) => {
+      const t = trafo(X_TRAFO, PISO, z, i + 1, .72, 'trafo');
+      const g = new THREE.Group(); g.name = 'barras_del_generador_' + (i + 1); g.userData.pick = 'barras'; cables.add(g);
+      const y = t.bt.y, pts = [V3(7.6, 16.6, z), V3(10.5, 16.6, z), V3(10.5, y, z), V3(t.bt.x - .3, y, z)];
+      [-.6, 0, .6].forEach((dz, f) => {
+        for (let k = 0; k < 3; k++) recta(V3(pts[k].x, pts[k].y, z + dz), V3(pts[k + 1].x, pts[k + 1].y, z + dz), .55, mat.cobreBarra, 'pletina_L' + (f + 1), g, 'barras', true);
+        recta(V3(15.1, y, z + dz), V3(15.5, y, z + dz), .62, FASES[f], 'marca_de_fase_L' + (f + 1), g, 'barras', true);
+      });
+      for (const x of [12.9, 14.85]) {
+        for (const s of [-1.3, 1.3]) soporte(x, PISO, y - 1.25, z + s, .22, mat.aceroOsc, g, 'barras');
+        recta(V3(x, y - 1.25, z - 1.4), V3(x, y - 1.25, z + 1.4), .2, mat.aceroOsc, 'travesano', g, 'barras', true);
+        for (const dz of [-.6, 0, .6]) aislador(x, y - 1.15, z + dz, .85, g, 'barras');
+      }
+      // Pasamuros aislante donde las pletinas atraviesan la pared de la sala.
+      const pasa = mk(box(.5, 1.2, 2.2), mat.porcelana, 'pasamuros', [13.7, y, z]); pasa.userData.pick = 'barras'; g.add(pasa);
+      const cab = mk(box(1.6, 1.9, 2.6), mat.aceroOsc, 'interruptor_de_generador_' + (i + 1), [11.6, y, z]);
+      cab.userData.pick = 'interruptor'; g.add(cab);
+      rutas.push({ curva: camino(pts), potencia: potUnidad(i), n: 2 });
+      return t;
+    });
+
+    // Subestación elevadora: pórtico de llegada, seccionadores, interruptores,
+    // barras colectoras, salida de línea, cerco y sala de control.
+    const sub = new THREE.Group(); sub.name = 'subestacion_elevadora'; sub.userData.pick = 'subestacion'; electrico.add(sub);
+    const portico = (x0, x1, y0, alto, z, padre, columnas) => {
+      for (const x of columnas) soporte(x, y0, y0 + alto, z, .8, mat.acero, padre, 'subestacion', 'columna_de_portico');
+      recta(V3(x0, y0 + alto, z), V3(x1, y0 + alto, z), .9, mat.acero, 'viga_de_portico', padre, 'subestacion', true);
+    };
+    const yPort = ySub + 14, zLleg = 52, yBarra = ySub + 10.5, ZBARRA = [63, 66, 69];
+    portico(12, 48, ySub, 14, zLleg, sub, [12, 24, 36, 48]);
+    const seccionador = (x, z0, z1, y0, padre) => {
+      for (const zz of [z0, z1]) soporte(x, y0, y0 + 2.6, zz, .3, mat.aceroOsc, padre, 'subestacion');
+      const a = aislador(x, y0 + 2.6, z0, 2.2, padre, 'subestacion'), b = aislador(x, y0 + 2.6, z1, 2.2, padre, 'subestacion');
+      recta(a, b, .16, mat.acero, 'cuchilla_de_seccionador', padre, 'subestacion', true);
+      return [a, b];
+    };
+    const interruptor = (x, z, y0, padre) => {
+      soporte(x, y0, y0 + 2.4, z, .35, mat.aceroOsc, padre, 'interruptor');
+      const c = aislador(x, y0 + 2.4, z, 2.8, padre, 'interruptor');
+      const cam = mk(cyl(.42, .42, 1.3, 14), mat.aceroOsc, 'camara_de_corte', [x, c.y + .65, z]);
+      cam.userData.pick = 'interruptor'; padre.add(cam);
+      return V3(x, c.y + 1.3, z);
+    };
+    elevadores.forEach((t, i) => {
+      [-2.5, 0, 2.5].forEach((dx, f) => {
+        const x = BAHIAS[i] + dx, p = potUnidad(i);
+        const cuelga = aislador(x, yPort - .45, zLleg, 1.6, sub, 'subestacion', true);
+        hacerCable(t.at[f], cuelga, 1.6, 'conexion_elevador_' + (i + 1) + '_L' + (f + 1), 'linea', p, 1);
+        const [s1, s2] = seccionador(x, 54.2, 55.8, ySub, sub);
+        hacerCable(cuelga, s1, .3, 'bajada_de_portico', 'subestacion', p, 1, .06);
+        const bi = interruptor(x, 59.5, ySub, sub);
+        hacerCable(s2, bi, .3, 'puente_a_interruptor', 'subestacion', p, 1, .06);
+        hacerCable(bi, V3(x, yBarra, ZBARRA[f]), .4, 'conexion_a_barra', 'subestacion', p, 1, .06);
+      });
+    });
+    ZBARRA.forEach((zb, f) => {
+      recta(V3(12, yBarra, zb), V3(48, yBarra, zb), .12, mat.conductor, 'barra_colectora_L' + (f + 1), sub, 'subestacion');
+      for (const x of [12, 24, 36, 48]) {
+        soporte(x, ySub, ySub + 6, zb, .3, mat.aceroOsc, sub, 'subestacion');
+        aislador(x, ySub + 6, zb, yBarra - ySub - 6.12, sub, 'subestacion');
+      }
+    });
+    // La energía de las tres bahías confluye hacia la salida, en el centro de la barra.
+    rutas.push({ curva: new THREE.LineCurve3(V3(12, yBarra + .3, ZBARRA[1]), V3(30, yBarra + .3, ZBARRA[1])), potencia: potTotal, n: 2 });
+    rutas.push({ curva: new THREE.LineCurve3(V3(48, yBarra + .3, ZBARRA[1]), V3(30, yBarra + .3, ZBARRA[1])), potencia: potTotal, n: 2 });
+    portico(19, 41, ySub, 14.6, 76, sub, [19, 41]);
+    const pPortico = [22, 30, 38].map((x, f) => {
+      const bi = interruptor(x, 70.5, ySub, sub);
+      hacerCable(V3(x, yBarra, ZBARRA[f]), bi, .4, 'salida_a_interruptor', 'subestacion', potTotal, 1, .06);
+      const [s1, s2] = seccionador(x, 72.6, 74.2, ySub, sub);
+      hacerCable(bi, s1, .3, 'puente_a_seccionador', 'subestacion', potTotal, 1, .06);
+      const cuelga = aislador(x, ySub + 14.15, 76, 1.6, sub, 'subestacion', true);
+      hacerCable(s2, cuelga, .4, 'subida_a_portico', 'subestacion', potTotal, 1, .06);
+      return cuelga;
+    });
+    const grava = mk(new THREE.PlaneGeometry(42, 35), mat.grava, 'grava', [31, ySub + .07, 66.5], [-Math.PI / 2, 0, 0]);
+    grava.userData.pick = 'subestacion'; sub.add(grava);
+    // Cerco perimetral con malla y sala de control.
+    [[10, 49, 52, 49], [52, 49, 52, 84], [52, 84, 10, 84], [10, 84, 10, 49]].forEach(([x0, z0, x1, z1]) => {
+      const l = Math.hypot(x1 - x0, z1 - z0);
+      const panel = mk(new THREE.PlaneGeometry(l, 2.4), mat.malla, 'malla_del_cerco', [(x0 + x1) / 2, ySub + 1.2, (z0 + z1) / 2], [0, -Math.atan2(z1 - z0, x1 - x0), 0]);
+      panel.userData.pick = 'subestacion'; sub.add(panel);
+      for (let k = 0; k <= Math.round(l / 3.5); k++) {
+        const t = k / Math.round(l / 3.5);
+        soporte(lerp(x0, x1, t), ySub, ySub + 2.6, lerp(z0, z1, t), .12, mat.acero, sub, 'subestacion', 'poste_del_cerco');
+      }
+    });
+    const control = mk(box(6, 4, 7), mat.muro, 'sala_de_control', [47, ySub + 2, 79.5]); control.userData.pick = 'subestacion'; sub.add(control);
+    sub.add(mk(box(6.6, .4, 7.6), mat.concretoOsc, 'techo_sala_de_control', [47, ySub + 4.2, 79.5]));
+
+    // Línea de alta tensión en torres reticuladas.
     const torres = [];
     const hacerTorre = (x, z, y, n, H) => {
-      const g = new THREE.Group(); g.name = 'torre_de_transmision_' + n; g.position.set(x, y, z);
+      const g = new THREE.Group(); g.name = 'torre_de_transmision_' + n; g.position.set(x, y, z); g.userData.pick = 'linea';
       const base = H / 6, top = H / 19;
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-        const p0 = new THREE.Vector3(sx * base, 0, sz * base), p1 = new THREE.Vector3(sx * top, H, sz * top);
+        const p0 = V3(sx * base, 0, sz * base), p1 = V3(sx * top, H, sz * top);
         const d = new THREE.Vector3().subVectors(p1, p0);
         const leg = mk(box(0.6, d.length(), 0.6), mat.aceroOsc, 'pata_' + n);
         leg.position.copy(p0).add(p1).multiplyScalar(0.5);
-        leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+        leg.quaternion.setFromUnitVectors(V3(0, 1, 0), d.clone().normalize());
         g.add(leg);
       }
       for (let i = 0; i <= 7; i++) {
@@ -1798,62 +2345,71 @@ class Component extends DCLogic {
         g.add(mk(box(len * 2, 0.5, 0.5), mat.aceroOsc, 'cruceta_' + n + '_' + i, [0, yy, 0]));
         g.add(mk(box(0.4, 2.6, 0.4), mat.aceroOsc, 'montante_' + n + '_' + i, [0, yy + 1.3, 0]));
         for (const s of [-1, 1]) {
-          for (let k = 0; k < 4; k++) g.add(mk(cyl(0.3, 0.3, 0.2, 8), mat.muroB, 'aislador_' + n, [s * len, yy - 0.5 - k * 0.45, 0]));
-          brazos.push(new THREE.Vector3(x + s * len, y + yy - 2.4, z));
+          g.add(mk(cyl(.07, .07, 1.45, 6), mat.porcelana, 'cadena_' + n, [s * len, yy - 1.22, 0]));
+          for (let k = 0; k < 4; k++) g.add(mk(cyl(0.3, 0.3, 0.2, 8), mat.porcelana, 'aislador_' + n, [s * len, yy - 0.5 - k * 0.45, 0]));
+          brazos.push(V3(x + s * len, y + yy - 1.95, z));
         }
       });
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const suelo = hAt(x + sx * base, z + sz * base);
+        g.add(mk(box(1.5, y - suelo + .8, 1.5), mat.concretoOsc, 'fundacion_' + n, [sx * base, (suelo - y) / 2 - .1, sz * base]));
+      }
       torres.push({ g, brazos }); return g;
     };
-    const RUTA = [[54, 62], [78, 40], [96, 10], [110, -22]];
-    RUTA.forEach(([x, z], i) => electrico.add(hacerTorre(x, z, hAt(x, z), i + 1, 32 - i * 1.5)));
-
-    const cables = new THREE.Group(); cables.name = 'lineas_de_transmision';
-    const rutas = [];
-    const hacerCable = (p0, p1, sag, nombre) => {
-      const mid = new THREE.Vector3().lerpVectors(p0, p1, 0.5); mid.y -= sag;
-      const q1 = new THREE.Vector3().lerpVectors(p0, mid, 0.5); q1.y -= sag * 0.35;
-      const q2 = new THREE.Vector3().lerpVectors(mid, p1, 0.5); q2.y -= sag * 0.35;
-      const curva = new THREE.CatmullRomCurve3([p0, q1, mid, q2, p1]);
-      cables.add(mk(new THREE.TubeGeometry(curva, 26, 0.17, 6, false), mat.aceroOsc, nombre));
-      rutas.push(curva); return curva;
-    };
-    for (let i = 0; i < 3; i++) {
-      hacerCable(new THREE.Vector3(4, 16, this.channels[i]), new THREE.Vector3(22 - 2.4 + i * 2.4, ySub + 11, 59), 3, 'barra_generador_' + i);
-      hacerCable(new THREE.Vector3(22 - 2.4 + i * 2.4, ySub + 9.8, 63), new THREE.Vector3(30 - 8 + i * 8, ySub + 12.4, 76), 2.6, 'conexion_trafo_portico_' + i);
-    }
-    const pPortico = [0, 1, 2].map(i => new THREE.Vector3(30 - 8 + i * 8, ySub + 13, 77));
-    // poste de distribución en el pueblo: acá llega la corriente
-    const yPueblo = 4.4;
-    const posteDist = new THREE.Group(); posteDist.name = 'poste_de_distribucion';
-    posteDist.position.set(122, yPueblo, -44);
-    posteDist.add(mk(cyl(0.32, 0.42, 15, 10), mat.madera, 'poste_madera', [0, 7.5, 0]));
-    posteDist.add(mk(box(0.4, 0.4, 4.6), mat.madera, 'cruceta_distribucion', [0, 14, 0]));
-    posteDist.add(mk(cyl(1.1, 1.1, 2.2, 14), mat.aceroOsc, 'transformador_de_distribucion', [0.9, 10.6, 0]));
-    for (let i = 0; i < 3; i++) posteDist.add(mk(cyl(0.24, 0.24, 0.5, 8), mat.muroB, 'aislador_dist_' + i, [0, 14.4, -1.8 + i * 1.8]));
-    electrico.add(posteDist);
-    const pPueblo = [0, 1, 2].map(i => new THREE.Vector3(122, yPueblo + 14.4, -44 - 1.8 + i * 1.8));
-    for (let f = 0; f < 3; f++) {
-      const cad = [pPortico[f], torres[0].brazos[f * 2], torres[1].brazos[f * 2], torres[2].brazos[f * 2], torres[3].brazos[f * 2], pPueblo[f]];
-      for (let s = 0; s < cad.length - 1; s++) hacerCable(cad[s], cad[s + 1], s === 0 ? 3 : s === cad.length - 2 ? 3.5 : 6, 'linea_fase' + f + '_vano' + s);
-    }
-    electrico.add(cables);
-    const feeders=cables.children.filter(o=>o.name.startsWith("barra_generador_"));
-    const chispas = [];
-    const gChispa = new THREE.SphereGeometry(0.6, 8, 6);
-    const halo = new THREE.MeshBasicMaterial({ color: 0xffe14d, transparent: true, opacity: 0.2 });
-    rutas.forEach((curva, i) => {
-      for (let k = 0; k < 2; k++) {
-        const s = mk(gChispa, mat.chispa, 'chispa_' + i + '_' + k);
-        s.add(mk(new THREE.SphereGeometry(1.5, 8, 6), halo, 'halo'));
-        chispas.push({ m: s, curva, feeder:i<6 && i%2===0 ? i/2 : -1, t: (k / 2 + i * 0.17) % 1 });
-        electrico.add(s);
-      }
+    // La torre 4 queda en la orilla del pueblo, fuera del cauce.
+    const RUTA = [[63, 64], [80, 40], [96, 10], [104, -37], [62, -82]];
+    RUTA.forEach(([x, z], i) => {
+      const H = 32 - Math.min(i, 3) * 1.5, b = H / 6;
+      const y = Math.max(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => hAt(x + sx * b, z + sz * b)));
+      electrico.add(hacerTorre(x, z, y, i + 1, H));
     });
-    anim.chispas = chispas;
+
+    // Subestación reductora junto al pueblo: llegada, maniobra, transformador y salida en media tensión.
+    const red = new THREE.Group(); red.name = 'subestacion_reductora'; red.userData.pick = 'reductora'; electrico.add(red);
+    const zRedLleg = -49;
+    for (const x of [79, 91]) soporte(x, yRed, yRed + 11, zRedLleg, .7, mat.acero, red, 'reductora', 'columna_de_portico');
+    recta(V3(79, yRed + 11, zRedLleg), V3(91, yRed + 11, zRedLleg), .8, mat.acero, 'viga_de_portico', red, 'reductora', true);
+    const tRed = trafo(85, yRed, -61.5, 4, .6, 'reductora', -Math.PI / 2);
+    const pReductora = [81, 85, 89].map((x, f) => {
+      const cuelga = aislador(x, yRed + 10.6, zRedLleg, 1.4, red, 'reductora', true);
+      const [s1, s2] = seccionador(x, -51.6, -53, yRed, red);
+      hacerCable(cuelga, s1, .3, 'bajada_reductora', 'reductora', potCiudad, 1, .06);
+      const bi = interruptor(x, -55.8, yRed, red);
+      hacerCable(s2, bi, .25, 'puente_reductora', 'reductora', potCiudad, 1, .06);
+      hacerCable(bi, tRed.at[2 - f], .5, 'a_borne_de_alta', 'reductora', potCiudad, 1, .06);
+      return cuelga;
+    });
+    // Línea: pórtico de salida → torres → pórtico de llegada de la reductora.
+    for (let f = 0; f < 3; f++) {
+      const cad = [pPortico[f], torres[0].brazos[f * 2], torres[1].brazos[f * 2], torres[2].brazos[f * 2], torres[3].brazos[f * 2], pReductora[f]];
+      for (let s = 0; s < cad.length - 1; s++) hacerCable(cad[s], cad[s + 1], s === 0 ? 3 : s === cad.length - 2 ? 3 : 6, 'linea_fase_L' + (f + 1) + '_vano_' + s, 'linea', potTotal, 2);
+      // Lo que la ciudad no consume sigue por la línea hacia el sistema interconectado (SADI).
+      hacerCable(pReductora[f], torres[4].brazos[f * 2], 4, 'linea_al_sistema_interconectado_L' + (f + 1), 'linea', potExporta, 2);
+    }
+    // Media tensión: del borne de baja del transformador al pórtico de salida.
+    for (const x of [93.5]) for (const z of [-58, -65]) soporte(x, yRed, yRed + 8.6, z, .5, mat.acero, red, 'reductora', 'columna_media_tension');
+    recta(V3(93.5, yRed + 8.6, -58), V3(93.5, yRed + 8.6, -65), .5, mat.acero, 'viga_media_tension', red, 'reductora', true);
+    const pMedia = [-60, -61.5, -63].map((z, f) => {
+      const a = aislador(93.5, yRed + 8.7, z, .7, red, 'reductora');
+      hacerCable(V3(tRed.bt.x + (f - 1) * .5, tRed.bt.y + .7, tRed.bt.z), a, .3, 'salida_media_tension', 'reductora', potCiudad, 1, .06);
+      return a;
+    });
+    // Cerco de la reductora.
+    [[76, -47, 95, -47], [95, -47, 95, -67], [95, -67, 76, -67], [76, -67, 76, -47]].forEach(([x0, z0, x1, z1]) => {
+      const l = Math.hypot(x1 - x0, z1 - z0);
+      const panel = mk(new THREE.PlaneGeometry(l, 2.2), mat.malla, 'malla_reductora', [(x0 + x1) / 2, yRed + 1.1, (z0 + z1) / 2], [0, -Math.atan2(z1 - z0, x1 - x0), 0]);
+      panel.userData.pick = 'reductora'; red.add(panel);
+    });
+    const gravaR = mk(new THREE.PlaneGeometry(19, 20), mat.grava, 'grava_reductora', [85.5, yRed + .06, -57], [-Math.PI / 2, 0, 0]);
+    gravaR.userData.pick = 'reductora'; red.add(gravaR);
     root.add(electrico);
 
     /* ================= pueblo ================= */
-    const pueblo = new THREE.Group(); pueblo.name = 'pueblo';
+    const pueblo = new THREE.Group(); pueblo.name = 'pueblo'; pueblo.userData.pick = 'ciudad';
+    const yPueblo = 4.4;
+    // Cada consumidor tiene sus luces, un punto de acometida y un orden de
+    // desconexión: si la generación no alcanza, se cortan sectores completos.
+    const consumidores = [];
     const casaRural = (x, z, w, d, h, rot, mMuro, mTecho, n) => {
       const g = new THREE.Group(); g.name = 'casa_' + n;
       g.position.set(x, yPueblo, z); g.rotation.y = rot;
@@ -1863,18 +2419,55 @@ class Component extends DCLogic {
       techo.scale.set(w / d * 1.04, 1, 1.04); g.add(techo);
       g.add(mk(box(0.8, 2.4, 0.8), mTecho, 'chimenea_' + n, [w * 0.28, h + d * 0.42, 0]));
       g.add(mk(box(1, 2.1, 0.14), mat.madera, 'puerta_' + n, [0, 1.05, d / 2 + 0.03]));
-      for (const s of [-1, 1]) for (const zz of [d / 2 + 0.04, -d / 2 - 0.04]) {
-        const v = mk(box(1.2, 1.2, 0.12), mat.ventana.clone(), 'ventana_' + n, [s * w * 0.28, h * 0.6, zz]);
-        luces.push(v.material); g.add(v);
-      }
+      const mV = mat.ventana.clone();
+      for (const s of [-1, 1]) for (const zz of [d / 2 + 0.04, -d / 2 - 0.04]) g.add(mk(box(1.2, 1.2, 0.12), mV, 'ventana_' + n, [s * w * 0.28, h * 0.6, zz]));
+      luces.push(mV);
+      g.userData.dim = { w, d, h }; g.userData.luces = [mV];
       return g;
+    };
+    // Edificio de departamentos de tres pisos.
+    const edificio = (x, z, rot, n) => {
+      const g = new THREE.Group(); g.name = 'edificio_' + n; g.position.set(x, yPueblo, z); g.rotation.y = rot;
+      const w = 10, d = 8.4, h = 11.4, mV = mat.ventana.clone();
+      g.add(mk(box(w, h, d), mat.muroB, 'muros_edificio', [0, h / 2, 0]));
+      g.add(mk(box(w + .4, .6, d + .4), mat.concretoOsc, 'parapeto', [0, h + .3, 0]));
+      for (let p = 0; p < 3; p++) {
+        g.add(mk(box(w + .3, .25, d + .3), mat.concretoOsc, 'losa_de_piso', [0, 3.7 * p + .1, 0]));
+        for (let c = 0; c < 4; c++) for (const zz of [d / 2 + .04, -d / 2 - .04])
+          g.add(mk(box(1.3, 1.5, .12), mV, 'ventana_edificio', [-3.6 + c * 2.4, 3.7 * p + 2.1, zz]));
+      }
+      g.add(mk(box(1.6, 2.4, .14), mat.madera, 'entrada', [0, 1.2, -d / 2 - .05]));
+      luces.push(mV); g.userData.dim = { w, d, h: 9 }; g.userData.luces = [mV];
+      return g;
+    };
+    // Comercio: toldo y cartel iluminado sobre la vereda.
+    const comercio = (casa, texto, fondo) => {
+      const { w, d, h } = casa.userData.dim;
+      casa.add(mk(box(w * .7, .15, 1.6), M(fondo === '#1f7a3c' ? 0x2e8b57 : 0xb8432f), 'toldo', [0, h * .62, -d / 2 - .8]));
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+      const g2 = c.getContext('2d'); g2.fillStyle = fondo; g2.fillRect(0, 0, 256, 64);
+      g2.fillStyle = 'white'; g2.font = 'bold 38px Arial'; g2.textAlign = 'center'; g2.fillText(texto, 128, 46);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      const mC = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0, roughness: .6 });
+      casa.add(mk(box(w * .6, 1.1, .12), mC, 'cartel', [0, h * .82, -d / 2 - .1]));
+      return mC;
     };
     const pm = [mat.muro, mat.muroB, mat.muro], pt = [mat.teja, mat.tejaB, mat.teja];
     pueblo.add(mk(box(76, 0.3, 8), mat.asfalto, 'calle_principal', [132, yPueblo + 0.15, -60]));
     pueblo.add(mk(box(8, 0.3, 30), mat.asfalto, 'calle_secundaria', [118, yPueblo + 0.15, -74]));
     pueblo.add(mk(box(9, 0.3, 26), mat.asfalto, 'camino_al_rio', [124, yPueblo + 0.15, -46]));
-    for (let i = 0; i < 8; i++) pueblo.add(casaRural(102 + i * 9.4 + rand(-1.2, 1.2), -51 + rand(-1.4, 1.4), rand(7, 9.4), rand(6.5, 8), rand(4.2, 5.8), rand(-0.06, 0.06), pm[i % 3], pt[i % 3], 'n' + i));
-    for (let i = 0; i < 7; i++) pueblo.add(casaRural(106 + i * 9.4 + rand(-1.2, 1.2), -70 + rand(-1.4, 1.4), rand(7, 9.4), rand(6.5, 8), rand(4.2, 5.8), Math.PI + rand(-0.06, 0.06), pm[(i + 1) % 3], pt[(i + 2) % 3], 's' + i));
+    const viviendas = [];
+    for (let i = 0; i < 8; i++) {
+      const c = casaRural(102 + i * 9.4 + rand(-1.2, 1.2), -51 + rand(-1.4, 1.4), rand(7, 9.4), rand(6.5, 8), rand(4.2, 5.8), rand(-0.06, 0.06), pm[i % 3], pt[i % 3], 'n' + i);
+      if (i === 2) c.userData.cartel = comercio(c, 'ALMACÉN', '#9c2f1f');
+      if (i === 5) c.userData.cartel = comercio(c, 'FARMACIA', '#1f7a3c');
+      pueblo.add(c); viviendas.push(c);
+    }
+    for (let i = 0; i < 7; i++) {
+      const args = [106 + i * 9.4 + rand(-1.2, 1.2), -70 + rand(-1.4, 1.4), rand(7, 9.4), rand(6.5, 8), rand(4.2, 5.8), Math.PI + rand(-0.06, 0.06), pm[(i + 1) % 3], pt[(i + 2) % 3], 's' + i];
+      const c = i === 6 ? edificio(args[0], args[1], args[5], 's' + i) : casaRural(...args);
+      pueblo.add(c); viviendas.push(c);
+    }
     const iglesia = new THREE.Group(); iglesia.name = 'iglesia';
     iglesia.position.set(150, yPueblo, -76);
     iglesia.add(mk(box(12, 7.5, 19), mat.muro, 'nave', [0, 3.75, 0]));
@@ -1887,18 +2480,20 @@ class Component extends DCLogic {
     const roseton = mk(cyl(1.6, 1.6, 0.3, 18), mat.ventana.clone(), 'roseton', [0, 12.6, 14.2], [Math.PI / 2, 0, 0]);
     luces.push(roseton.material); iglesia.add(roseton);
     pueblo.add(iglesia);
+    // Alumbrado público: faroles sobre postes que también llevan la baja tensión.
     const halos = [], mHalo = new THREE.MeshBasicMaterial({ color: 0xffd88a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-    const gHalo = new THREE.SphereGeometry(2.6, 10, 8);
+    const gHalo = new THREE.SphereGeometry(2.6, 10, 8), faroles = [];
+    const zPostes = -56, yBT = yPueblo + 5.8;
     for (let i = 0; i < 9; i++) {
       const x = 100 + i * 9;
-      pueblo.add(mk(cyl(0.18, 0.24, 6.4, 8), mat.aceroOsc, 'poste_de_farol_' + i, [x, yPueblo + 3.2, -56]));
-      const l = mk(new THREE.SphereGeometry(0.6, 10, 8), mat.ventana.clone(), 'farol_' + i, [x, yPueblo + 6.6, -56]);
-      luces.push(l.material); pueblo.add(l);
-      const h = mk(gHalo, mHalo, 'halo_farol_' + i, [x, yPueblo + 6.6, -56]);
-      h.castShadow = h.receiveShadow = false; halos.push(h); pueblo.add(h);
+      pueblo.add(mk(cyl(0.18, 0.24, 6.4, 8), mat.aceroOsc, 'poste_de_farol_' + i, [x, yPueblo + 3.2, zPostes]));
+      pueblo.add(mk(box(.12, .12, 1), mat.aceroOsc, 'mensula_de_baja_tension', [x, yBT + .1, zPostes]));
+      const l = mk(new THREE.SphereGeometry(0.6, 10, 8), mat.ventana.clone(), 'farol_' + i, [x, yPueblo + 6.6, zPostes]);
+      luces.push(l.material); pueblo.add(l); faroles.push(l.material);
+      const h = mk(gHalo, mHalo, 'halo_farol_' + i, [x, yPueblo + 6.6, zPostes]);
+      h.castShadow = h.receiveShadow = false; h.userData.vivo = true; halos.push(h); pueblo.add(h);
     }
     anim.mHalo = mHalo;
-    // alumbrado real del pueblo (se enciende de noche)
     anim.farolas = [];
     for (let i = 0; i < 4; i++) {
       const pl = new THREE.PointLight(0xffcb85, 0, 62, 1.6);
@@ -1908,16 +2503,101 @@ class Component extends DCLogic {
     }
     const plazaLuz = new THREE.PointLight(0xffd9a0, 0, 70, 1.6);
     plazaLuz.position.set(150, yPueblo + 10, -70); plazaLuz.name = 'luz_de_la_plaza';
-    pueblo.add(plazaLuz); anim.farolas.push(plazaLuz);
-    // acometidas desde el poste de distribución a las casas
-    [[104, -50], [113, -50.5], [122, -51]].forEach(([x, z], i) => {
-      hacerCable(new THREE.Vector3(122, yPueblo + 12.6, -45), new THREE.Vector3(x, yPueblo + 5.4, z), 1.4, 'acometida_' + i);
-      const s = mk(gChispa, mat.chispa, 'chispa_acometida_' + i);
-      s.scale.setScalar(0.5); s.add(mk(new THREE.SphereGeometry(1.4, 8, 6), halo, 'halo'));
-      chispas.push({ m: s, curva: rutas[rutas.length - 1], t: i / 3 });
-      electrico.add(s);
-    });
+    pueblo.add(plazaLuz);
     root.add(pueblo);
+    pueblo.updateMatrixWorld(true);
+
+    // Media tensión: pórtico de la reductora → poste intermedio → transformador de poste.
+    const dist = new THREE.Group(); dist.name = 'red_de_distribucion'; dist.userData.pick = 'distribucion'; electrico.add(dist);
+    const posteMT = (x, z, conTrafo) => {
+      soporte(x, yPueblo, yPueblo + 12.4, z, .5, mat.concretoOsc, dist, 'distribucion', 'poste_de_media_tension');
+      recta(V3(x, yPueblo + 12, z - 1.7), V3(x, yPueblo + 12, z + 1.7), .3, mat.madera, 'cruceta', dist, 'distribucion', true);
+      if (conTrafo) {
+        const tr = mk(cyl(1, 1, 2.2, 16), mat.aceroOsc, 'transformador_de_poste', [x + 1.35, yPueblo + 9.4, z]);
+        tr.userData.pick = 'distribucion'; dist.add(tr);
+        recta(V3(x + .25, yPueblo + 9.4, z), V3(x + .4, yPueblo + 9.4, z), .5, mat.aceroOsc, 'mensula', dist, 'distribucion', true);
+      }
+      return [-1.2, 0, 1.2].map(dz => aislador(x, yPueblo + 12.15, z + dz, .45, dist, 'distribucion'));
+    };
+    const pA = posteMT(113.5, -56.9, false), pB = posteMT(136.5, -56.9, true);
+    // Bajadas de media tensión a los bornes del transformador de poste.
+    pB.forEach((p, f) => {
+      const borne = aislador(137.85 + .4 * (f - 1), yPueblo + 10.5, -56.9, .35, dist, 'distribucion');
+      hacerCable(p, borne, .15, 'bajada_media_tension', 'distribucion', potCiudad, 1, .04);
+    });
+    for (let f = 0; f < 3; f++) {
+      hacerCable(pMedia[f], pA[f], 1.4, 'media_tension_L' + (f + 1), 'distribucion', potCiudad, 1, .06);
+      hacerCable(pA[f], pB[f], 1, 'media_tension_L' + (f + 1), 'distribucion', potCiudad, 1, .06);
+    }
+    // Baja tensión: del transformador de poste a los postes del alumbrado.
+    hacerCable(V3(137.85, yPueblo + 8.3, -56.9), V3(136, yBT, zPostes), .2, 'bajada_baja_tension', 'distribucion', potCiudad, 1, .04);
+    for (let i = 0; i < 8; i++) for (const dz of [-.33, -.11, .11, .33]) {
+      hacerCable(V3(100 + i * 9, yBT, zPostes + dz), V3(109 + i * 9, yBT, zPostes + dz), .25, 'baja_tension', 'distribucion', null, 1, .04);
+    }
+    const ramal = xs => camino(xs.map(x => V3(x, yBT + .25, zPostes)));
+    rutas.push({ curva: ramal([136, 127, 118, 109, 100]), potencia: potCiudad, n: 3 });
+    rutas.push({ curva: ramal([136, 145, 154, 163, 172]), potencia: potCiudad, n: 3 });
+    // Acometidas: del poste más cercano a la fachada que da a la calle.
+    const acometida = c => {
+      const xPoste = clamp(Math.round((c.punto.x - 100) / 9), 0, 8) * 9 + 100;
+      hacerCable(V3(xPoste, yBT, zPostes), c.punto, .35, 'acometida', 'distribucion', () => (c.on > .05 ? .3 : 0), 1, .035);
+    };
+    viviendas.forEach((v, k) => {
+      const { d, h } = v.userData.dim;
+      const punto = v.localToWorld(V3(0, Math.min(h * .85, 8), -d / 2 - .1));
+      consumidores.push({ luces: v.userData.luces, cartel: v.userData.cartel, punto, on: 0 });
+    });
+    consumidores.push({ luces: [roseton.material], punto: V3(150, yPueblo + 6, -61.7), on: 0, luz: plazaLuz });
+    consumidores.forEach(acometida);
+    // Tres sectores de alumbrado público, cada uno con sus faroles y luces.
+    for (let s = 0; s < 3; s++) consumidores.push({
+      luces: faroles.slice(s * 3, s * 3 + 3), halos: halos.slice(s * 3, s * 3 + 3),
+      focos: anim.farolas.filter(pl => Math.floor((pl.position.x - 100) / 27) === s), on: 0
+    });
+    // Orden de desconexión repartido entre 0,06 y 0,96 (determinista).
+    const orden = consumidores.map((c, i) => [rand(0, 1), i]).sort((a, b) => a[0] - b[0]);
+    orden.forEach(([, i], k) => { consumidores[i].rango = .06 + .9 * (k + .5) / orden.length; });
+    anim.consumidores = consumidores;
+
+    // Pulsos de energía: dos mallas instanciadas para todos los recorridos.
+    rutas.forEach(r => { r.largo = r.curva.getLength(); r.fases = Array.from({ length: r.n }, (_, k) => (k + rand(0, .4)) / r.n); });
+    const totalPulsos = rutas.reduce((s, r) => s + r.n, 0);
+    const nucleos = new THREE.InstancedMesh(new THREE.SphereGeometry(.32, 8, 6), mat.chispa, totalPulsos);
+    const brillos = new THREE.InstancedMesh(new THREE.SphereGeometry(.75, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffc22a, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false }), totalPulsos);
+    for (const m of [nucleos, brillos]) { m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.userData.vivo = true; m.renderOrder = 6; electrico.add(m); }
+    nucleos.name = 'pulsos_de_energia'; brillos.name = 'brillo_de_pulsos';
+    anim.pulsos = { rutas, nucleos, brillos };
+    fundir(electrico);
+
+    // Rótulos de la vista general, anclados a cada componente.
+    const enModo = m => () => general() && this.mode === m;
+    tag('Embalse', -70, 34, 18, 9, '#1465a0', { ancla: [-70, NIVEL + .4, 18], want: general, pick: 'embalse', prioridad: 3 });
+    tag('Sala de máquinas', 6, 42, 27, 9, '#4f5d66', { ancla: [6, TECHO + 1, 27], want: enModo('real'), pick: 'central', prioridad: 1 });
+    tag('Tomas de agua', -20, 33, 27, 9, '#075674', { ancla: [-10.6, 16, 27], want: enModo('real'), pick: 'toma', prioridad: 4 });
+    tag('Transformadores elevadores', 27, 37, 22, 9, '#6a3f99', { ancla: [18.5, 22.5, 22], want: general, pick: 'trafo', prioridad: 2 });
+    tag('Subestación elevadora', 30, 46, 66, 9, '#6a3f99', { ancla: [30, ySub + 9, 66], want: general, pick: 'subestacion', prioridad: 2 });
+    const t2 = torres[1].g.position;
+    tag('Línea de alta tensión', t2.x, t2.y + 41, t2.z, 9, '#6a3f99', { ancla: [t2.x, t2.y + 31, t2.z], want: general, pick: 'linea', prioridad: 3 });
+    tag('Subestación reductora', 85, 25, -57, 9, '#6a3f99', { ancla: [85, yRed + 7, -57], want: general, pick: 'reductora', prioridad: 2 });
+    tag('Red de distribución', 136.5, 29, -56.9, 9, '#6a3f99', { ancla: [136.5, yPueblo + 12.6, -56.9], want: general, pick: 'distribucion', prioridad: 4 });
+    tag('Ciudad', 142, 36, -66, 9, '#a3542a', { ancla: [142, yPueblo + 8, -63], want: general, pick: 'ciudad', prioridad: 1 });
+    const t5 = torres[4].g.position;
+    tag('Hacia otras ciudades (SADI)', t5.x, t5.y + 40, t5.z, 9, '#6a3f99', { ancla: [t5.x, t5.y + 31, t5.z], want: general, pick: 'linea', prioridad: 3 });
+    tag('Canal de fuga', 36, 10, 10, 9, '#087680', { ancla: [30, -1.6, 16], want: general, pick: 'rio', prioridad: 4 });
+    // Componentes internos de la unidad 3, en rayos X y en corte.
+    // En el corte, sólo cuando la cámara mira la cara abierta (z < Z_CORTE).
+    const interno = () => general() && this.mode !== 'real' && (this.mode !== 'corte' || stage._camera.position.z < Z_CORTE);
+    [['Generador', [4, 17.5, 17], [3, 32, 5], 'generador', '#6a3f99'], ['Eje', [4, 10, 17], [16, 24, 4], 'eje', '#94610d'],
+     ['Rodete Kaplan', [4, -2, 17], [17, 6, 3], 'rodete', '#98610c'], ['Conducto forzado', [-7, 5, 17], [-14, 18, 4], 'conducto', '#00708a'],
+     ['Tubo de aspiración', [12, -9.5, 17], [26, -4, 4], 'aspiracion', '#00806b'], ['Distribuidor', [4, .4, 17], [-6, 8, 2], 'distribuidor', '#5a6b2a']].forEach(([n, a, p, k, c]) =>
+      tag(n, ...p, 9, c, { ancla: a, want: interno, pick: k, prioridad: 0, max: 280 }));
+
+    // Espuma de las descargas en el canal de fuga (una malla instanciada).
+    const descarga = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6),
+      new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: .5, depthWrite: false }), 3 * 26);
+    descarga.name = 'espuma_de_descarga'; descarga.frustumCulled = false; descarga.castShadow = false;
+    descarga.userData.pick = 'rio'; root.add(descarga); anim.descarga = descarga;
 
     // puente sobre el río, camino al pueblo
     const puente = new THREE.Group(); puente.name = 'puente';
@@ -2082,6 +2762,10 @@ class Component extends DCLogic {
 
     /* ================= montaje ================= */
     stage.setObject(root);
+    // El agua, los vidrios, los pulsos y la vegetación baja no proyectan sombra.
+    root.traverse(o => { if (o.isMesh && (o.material.transparent || o.material.isMeshBasicMaterial || /arbusto|roca|ave_|ala_/.test(o.name))) o.castShadow = false; });
+    stage._renderer.shadowMap.autoUpdate = false;
+    stage._renderer.shadowMap.needsUpdate = true;
     terreno.castShadow = false;
     aguas.traverse(o => { if (o.isMesh) o.castShadow = false; });
     stage._ground.visible = false;
@@ -2123,9 +2807,64 @@ class Component extends DCLogic {
     key.shadow.bias = -0.0006;
     key.target.position.set(24, 4, 0); scene.add(key.target);
     key.shadow.camera.updateProjectionMatrix();
-    this.cut(true);
-    stage._camera.position.set(40,51,17);
-    stage._controls.target.set(0,7,17);
+    this.cut(false);
+    stage._camera.position.set(52,44,-6);
+    // Entorno difuso para reflejos en metales y agua: un cielo en degradé
+    // prefiltrado una sola vez (PMREM), sin costo por cuadro.
+    try {
+      const pm = new THREE.PMREMGenerator(stage._renderer), cielo = new THREE.Scene();
+      const gc = new THREE.SphereGeometry(10, 24, 12), cols = [], c = new THREE.Color();
+      const alto = new THREE.Color(0x5f9ccf), horizonte = new THREE.Color(0xe4edf1), suelo = new THREE.Color(0x4a5643);
+      for (let i = 0; i < gc.attributes.position.count; i++) {
+        const y = gc.attributes.position.getY(i) / 10;
+        if (y > 0) c.copy(horizonte).lerp(alto, Math.pow(y, .6)); else c.copy(horizonte).lerp(suelo, Math.min(1, -y * 3));
+        cols.push(c.r, c.g, c.b);
+      }
+      gc.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+      cielo.add(new THREE.Mesh(gc, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+      scene.environment = pm.fromScene(cielo, 0.02).texture; pm.dispose();
+    } catch (e) { console.warn('Sin mapa de entorno', e); }
+
+    stage._renderer.localClippingEnabled = true;
+    // Selección de componentes: un clic (sin arrastrar) muestra su función y la física.
+    {
+      const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), lienzo = stage._renderer.domElement;
+      let inicio = null;
+      const visible = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+      lienzo.addEventListener('pointerdown', e => { inicio = [e.clientX, e.clientY]; });
+      lienzo.addEventListener('pointerup', e => {
+        if (!inicio || Math.hypot(e.clientX - inicio[0], e.clientY - inicio[1]) > 6) { inicio = null; return; }
+        inicio = null;
+        const r = lienzo.getBoundingClientRect();
+        ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+        ray.setFromCamera(ptr, stage._camera);
+        let elegido = null, respaldo = null;
+        for (const h of ray.intersectObject(root, true)) {
+          const o = h.object;
+          if (!visible(o) || o.material === fantasma || o.isLine || (o.isSprite && o.material.opacity < .1)) continue;
+          if (!o.isSprite && o.material.transparent && o.material.opacity < .4) { respaldo = respaldo || h; continue; }
+          elegido = h; break;
+        }
+        const h = elegido && pickDe(elegido.object) ? elegido : respaldo;
+        if (!h) return;
+        let clave = pickDe(h.object);
+        if (!clave) return;
+        if (clave === 'conducto' && h.point.x > 5.5 && h.point.y < vertical) clave = 'aspiracion';
+        if (this.mostrarComponente) this.mostrarComponente(clave);
+      });
+    }
+    // Claves de selección para el agua y la presa.
+    embalse.userData.pick = 'embalse';
+    for (const m of [anim.abajo, anim.fuga]) m.userData.pick = 'rio';
+    presa.traverse(o => {
+      if (/vertedero|descarga_|lamina_de_agua|impacto|resalto/.test(o.name)) o.userData.pick = o.userData.pick || 'vertedero';
+    });
+    presa.userData.pick = 'presa';
+    anim.vertederoPiezas = [];
+    presa.traverse(o => {
+      if (o.isMesh && /^(vano|pila)_del_vertedero|^tablero_compuerta|^nervio_|^rueda_|^guia_|^viga_de_izaje|^winche_|^cable_de_izaje|^canal_de_descarga|^cuerpo_de_presa_norte|^machon_|^calzada_de_coronamiento|^parapeto_|^luminaria_presa/.test(o.name)) anim.vertederoPiezas.push(o);
+    });
+    stage._controls.target.set(8,10,18);
 
 
     stage._controls.update();
@@ -2156,6 +2895,7 @@ class Component extends DCLogic {
       p.needsUpdate = true; m.geometry.computeVertexNormals();
     };
     const vTmp = new THREE.Vector3();
+    const mt4 = new THREE.Matrix4(), vP = new THREE.Vector3(), vS = new THREE.Vector3(), qId = new THREE.Quaternion(), vRot = new THREE.Vector3();
     this.KF = [
       { h: 0, sky: ['#0a1324', '#16294a', '#293e58'], sun: '#96b4e0', si: 0.75, hs: '#4c6390', hg: '#1b2130', hi: 0.78, fog: '#22334f', fill: '#5273a5' },
       { h: 5.0, sky: ['#152238', '#3b3450', '#6e4c54'], sun: '#8f6c8c', si: 0.4, hs: '#33405c', hg: '#1b1d22', hi: 0.42, fog: '#3a3348', fill: '#4a4a70' },
@@ -2195,10 +2935,13 @@ class Component extends DCLogic {
       const active=document.hidden ? 0 : Math.max(0,delta);
       dt=Math.min(active,.12);
       frame++;
+      if(stage._renderer && frame%(this.quality==='Alta'?1:3)===0) stage._renderer.shadowMap.needsUpdate=true;
       const economy=this.quality==='Baja';
       if(lastQuality!==this.quality){
         lastQuality=this.quality;
         key.castShadow=!economy;
+        // Alta renueva las sombras en cada cuadro; Media, cada tres.
+        if(stage._renderer) stage._renderer.shadowMap.needsUpdate=true;
         const renderer=stage._renderer;
         if(renderer && renderer.setPixelRatio) renderer.setPixelRatio(Math.min(window.devicePixelRatio,economy ? .8:this.quality==='Alta'?1.75:1.1));
         rainGeo.setDrawRange(0,economy?2000:this.quality==='Alta'?10400:5800);
@@ -2232,9 +2975,13 @@ class Component extends DCLogic {
       for(const layer of [terreno,aguas,presa,electrico,pueblo,puente,campo,sierras]) layer.visible=!isolated;
       scene.background=isolated ? profileSky : null;
       let f=0;
-      shell.visible=!this.interior;
-      feeders.forEach(line=>line.visible=!this.interior);
-      spillTag.visible=this.interior && !this.teach && !this.closeUp && !isolated;
+      // Las vistas de detalle (hélices, perfiles y lecciones internas) muestran las
+      // máquinas sin edificio. En el resto manda el modo elegido.
+      const expuesta=this.closeUp || isolated || (this.teach && this.interior);
+      this.vistaExpuesta=expuesta;
+      central.visible=!expuesta;
+      if(expuesta) anim.modoAplicado='';
+      else if(anim.modoAplicado!==this.mode){ anim.modoAplicado=this.mode; anim.modoCentral(this.mode); }
       units.forEach((update,i)=>{
 
 
@@ -2286,63 +3033,164 @@ class Component extends DCLogic {
 
       mover(anim.espumaAporte, anim.curvaAporte, 0.02 + this.apertura*.025, 0.85, this.apertura>0);
       anim.espumaAporte.forEach(s=>s.position.y+=this.level-NIVEL);
-      mover(anim.espumaRio, anim.curvaAbajo, 0.02 + outflow * 0.03, 0.5 + outflow * 0.7, true);
+      mover(anim.espumaRio, anim.curvaAbajo, 0.02 + outflow * 0.03, 0.45 + Math.min(outflow,1.6) * 0.3, true);
       anim.espumaRio.forEach(s=>{s.position.y+=anim.abajo.position.y; s.visible=s.position.x>17 && f+spill>.001;});
 
       // compuertas del vertedero: se levantan y el agua pasa por los vanos
       const ab = spill > 0.001;
       anim.compuertas.forEach(g=>g.position.y=17+this.stateWater.gate*6.7);
-      anim.chutes.forEach((c,k)=>{
-        c.visible=ab;
-        if(isolated || !ab || (economy && frame%2))return;
-        const p=c.geometry.attributes.position;
-        bed.forEach((v,i)=>{
-          const u=i/run;
-          for(let j=0;j<=across;j++){
-            const n=i*(across+1)+j;
-            const ripple=.055*Math.sin(j*1.67+i*.75-t*11)+.035*Math.sin(i*1.55-j*.8-t*16+k);
-            const depth=spill*(1.8-.96*ss(.25,.7,u))*(1-.7*ss(.8,1,u));
-            p.setX(n,v.x+ss(.36,.56,u)*(depth*.47+ripple)*spill);
-            const surface=v.y+.08+depth+spill*ripple*(1+2*u);
-            p.setY(n,v.x<-7.7?Math.min(surface,13+this.stateWater.gate*6.7):surface);
-          }
+      // Tirante de la lámina a partir del caudal vertido. Delante de la compuerta
+      // el agua está a la cota del embalse. Bajo la compuerta queda limitada por
+      // la abertura. Aguas abajo se usa la rama rápida de la ecuación de energía,
+      // q = d·√(2g·(E − z − d)), con 20 % de pérdida en la rápida. El aire
+      // arrastrado engrosa la mezcla hasta un 50 % en la parte baja.
+      const share=this.stateWater.bypass/600;
+      const gateBottom=13+this.stateWater.gate*6.7;
+      if(ab && !isolated && !(economy && frame%2)){
+        const qn=this.stateWater.bypass/(3*(BW-.18)), crest=13.1;
+        const dc=Math.cbrt(qn*qn/9.81), E=Math.max(this.level,crest+1.5*dc);
+        const free=gateBottom>=this.level-.05, opening=Math.min(this.level,gateBottom)-crest;
+        const depths=bed.map((v,i)=>{
+          if(i<AHEAD) return this.level-v.y;
+          const head=E-crest+.8*(crest-v.y);
+          let d=0;
+          for(let k=0;k<14;k++) d=qn/Math.sqrt(19.62*Math.max(.2,head-d));
+          d=Math.min(d,dc);
+          // Transición desde la compuerta: amplia si el agua pasa libre por encima del umbral.
+          const start=free ? this.level-crest : opening;
+          d=Math.max(d,lerp(start,d,ss(-8.9,free ? 1.8 : -8.9+Math.max(1.2,1.6*opening),v.x)));
+          return d*(1+.5*ss(.3,.75,(i-AHEAD)/run));
         });
-        p.needsUpdate=true;c.geometry.computeVertexNormals();
-      });
+        anim.chutes.forEach((c,k)=>{
+          const p=c.geometry.attributes.position;
+          bed.forEach((v,i)=>{
+            const u=(i-AHEAD)/run, [nx,ny]=bedNormal[i], d=depths[i];
+            for(let j=0;j<=across;j++){
+              const n=i*(across+1)+j;
+              const ripple=(.05+.08*ss(.3,.8,u))*Math.min(1.6,d)*(Math.sin(j*1.67+i*.75-t*11)+.6*Math.sin(i*1.55-j*.8-t*16+k));
+              const h=.08+d+(i<AHEAD ? 0 : ripple);
+              let x=v.x+nx*h, y=v.y+ny*h;
+              // El tablero de la compuerta tapa el agua por encima de su borde inferior.
+              if(x>-8.95 && x<-7.85) y=Math.min(y,gateBottom);
+              p.setXYZ(n,x,y,p.getZ(n));
+            }
+          });
+          p.needsUpdate=true;c.geometry.computeVertexNormals();
+        });
+      }
+      anim.chutes.forEach(c=>c.visible=ab && !isolated);
 
-      anim.mAguaVert.opacity = 0.55 + spill * 0.35;
+      // Resalto: más alto y más largo cuanto mayor es el caudal vertido.
+      anim.boil.visible=ab && !isolated;
+      if(anim.boil.visible){
+        const p=anim.boil.geometry.attributes.position, sq=Math.sqrt(share);
+        const x0=8.4, len=7+17*sq, rise=.5+3*sq, zc=-.75, half=11.7;
+        for(let a=0;a<=boilZ;a++){
+          const v=a/boilZ, edge=Math.pow(Math.sin(Math.PI*v),.5);
+          for(let b=0;b<=boilX;b++){
+            const u=b/boilX, x=x0+u*len, z=zc+(v-.5)*2*(half+u*len*.18);
+            const roll=ss(0,.1,u)*(1-ss(.18,1,u));
+            const churn=.62+.25*Math.sin(x*.75-t*4.2+z*.3)*Math.sin(z*.85+t*2.7-x*.2)+.13*Math.sin(x*1.9+z*1.3-t*7);
+            const surface=prof(x)[0]+2.62+anim.abajo.position.y;
+            p.setXYZ(a*(boilX+1)+b,x,surface-.25+edge*(.3+rise*roll*churn+.12*churn),z);
+          }
+        }
+        p.needsUpdate=true; anim.boil.geometry.computeVertexNormals();
+        anim.boil.material.opacity=.55+.4*Math.min(1,sq*1.6);
+        anim.boil.material.map.offset.x-=dt*(.35+.6*sq);
+      }
+
+      anim.mAguaVert.opacity = .78 + .17*Math.min(1,Math.sqrt(share)*1.5);
       anim.mAguaVert.roughnessMap.offset.y -= dt * (1.2 + spill * 2.4);
       anim.espumaVert.forEach(s => {
         s.visible=ab && !isolated && (!economy || !s.userData.spray); if(!s.visible)return;
         const d=s.userData;
         const u=(t*.52+d.phase)%1;
-        const impact=9.6+.8*spill;
+        const sq=Math.sqrt(share), impact=9.2+1.2*sq;
         const surface=prof(impact)[0]+2.65+anim.abajo.position.y;
         if(d.spray){
-          const flight=2*d.v*spill/9.81, time=(t/Math.max(.01,flight)+d.phase)%1*flight;
-          s.position.set(impact+3*time,surface+d.v*spill*time-4.905*time*time,d.z+.38*u);
-          s.scale.setScalar(.45+spill);
+          const up=d.v*(.35+.9*sq), flight=2*up/9.81, time=(t/Math.max(.01,flight)+d.phase)%1*flight;
+          s.position.set(impact+(2+5*sq)*time,surface+.4*sq+up*time-4.905*time*time,d.z+.6*u);
+          // Gotas que se abren en neblina mientras suben y caen.
+          const k=time/Math.max(.01,flight);
+          s.scale.set(1,.55,1).multiplyScalar((.6+1.4*sq)*(1+1.2*k));
         }else{
-          s.position.set(impact+u*7,prof(impact+u*7)[0]+2.59+anim.abajo.position.y+.10*Math.sin(t*5+d.phase*31),d.z+.4*Math.sin(u*8));
-          s.scale.set(2.4,.22,1.25).multiplyScalar(Math.sqrt(spill)*(1-u*.6));
+          const x=impact+u*(8+10*sq);
+          s.position.set(x,prof(x)[0]+2.62+anim.abajo.position.y+.25*sq+.10*Math.sin(t*5+d.phase*31),d.z+.6*Math.sin(u*8));
+          s.scale.set(2.4,.3,1.4).multiplyScalar((.35+.9*sq)*(1-u*.6));
         }
       });
 
-      anim.chispas.forEach((c, i) => {
-        if (!this.stateWater.mw || (c.feeder>=0 && (this.interior || !this.targets[c.feeder]))) { c.m.visible = false; return; }
-        c.m.visible = true;
-        c.t = (c.t + dt * (0.1 + f * 0.36)) % 1;
-        c.curva.getPointAt(c.t, c.m.position);
-        c.m.scale.setScalar((0.45 + f * 0.85) * (0.55 + 0.45 * Math.sin(t * 13 + i * 1.7)));
+      // Potencias suavizadas para la escena. El panel muestra el régimen
+      // estacionario; la escena muestra una transición breve hacia él
+      // (cierre del distribuidor e inercia de las máquinas, ilustrativa).
+      const kP = 1 - Math.exp(-dt / 1.2), kC = 1 - Math.exp(-dt / 1.5), DEMANDA = 10;
+      this.pUnidad = this.pUnidad || [0, 0, 0];
+      this.stateWater.units.forEach((u, i) => {
+        this.pUnidad[i] += (u.mw - this.pUnidad[i]) * kP;
+        if (!u.mw && this.pUnidad[i] < .1) this.pUnidad[i] = 0;
       });
+      this.pSuave = (this.pSuave || 0) + (this.stateWater.mw - (this.pSuave || 0)) * kP;
+      if (!this.stateWater.mw && this.pSuave < .15) this.pSuave = 0;
+      this.pTotal = Math.min(1, this.pSuave / 36);
+      this.pCiudad = (this.pCiudad || 0) + (Math.min(1, this.pSuave / DEMANDA) - (this.pCiudad || 0)) * kC;
+      if (!this.pSuave && this.pCiudad < .02) this.pCiudad = 0;
+      // Pulsos: siguen la transferencia de energía, no el movimiento de electrones.
+      {
+        const { rutas, nucleos, brillos } = anim.pulsos; let k = 0;
+        for (const r of rutas) {
+          const I = isolated ? 0 : r.potencia();
+          const paso = (5 + 18 * I) * dt / r.largo;
+          for (let j = 0; j < r.n; j++, k++) {
+            r.fases[j] = (r.fases[j] + paso) % 1;
+            if (I < .02) { mt4.makeScale(0, 0, 0); nucleos.setMatrixAt(k, mt4); brillos.setMatrixAt(k, mt4); continue; }
+            r.curva.getPointAt(r.fases[j], vP);
+            const e = (.35 + .8 * Math.sqrt(I)) * ss(0, .05, r.fases[j]) * ss(1, .95, r.fases[j]);
+            mt4.compose(vP, qId, vS.setScalar(e)); nucleos.setMatrixAt(k, mt4);
+            mt4.compose(vP, qId, vS.setScalar(e * (.7 + .7 * I))); brillos.setMatrixAt(k, mt4);
+          }
+        }
+        nucleos.instanceMatrix.needsUpdate = brillos.instanceMatrix.needsUpdate = true;
+      }
 
-      // el pueblo se enciende al caer la noche, alimentado por la central
-      const energia = Math.min(1, this.stateWater.mw / 10);
-      const enc = this.noche * energia;
-      const parpadeo = 0.94 + 0.06 * Math.sin(t * 2.3);
-      luces.forEach(m => { m.emissiveIntensity = (0.08 + enc * 3.2) * parpadeo; });
-      anim.mHalo.opacity = enc * 0.5 * parpadeo;
-      anim.farolas.forEach((l, i) => { l.intensity = enc * 260 * (0.9 + 0.1 * Math.sin(t * 1.7 + i)); });
+      // Ciudad aislada y sin almacenamiento: si la generación no alcanza se
+      // desconectan sectores, y sin generación queda a oscuras.
+      const parpadeo = 0.94 + 0.06 * Math.sin(t * 2.3), noche = this.noche;
+      anim.consumidores.forEach(c => {
+        c.on = ss(c.rango - .035, c.rango + .035, this.pCiudad);
+        const brillo = (.01 + noche * 3.2 * c.on) * parpadeo;
+        c.luces.forEach(m => { m.emissiveIntensity = brillo; });
+        if (c.cartel) c.cartel.emissiveIntensity = c.on * (.9 + noche * 1.4);
+        if (c.halos) c.halos.forEach(h => { h.visible = c.on > .5 && noche > .05; });
+        if (c.focos) c.focos.forEach((l, i) => { l.intensity = noche * c.on * 260 * (0.9 + 0.1 * Math.sin(t * 1.7 + i)); });
+        if (c.luz) c.luz.intensity = noche * c.on * 260;
+      });
+      anim.mHalo.opacity = noche * .5 * parpadeo;
+      if (paint && this.cityText) {
+        const txt = !this.stateWater.mw && !this.pCiudad
+          ? 'Ciudad sin electricidad: sin agua en las turbinas no hay giro ni inducción. El agua del vertedero cae, pero no mueve ningún generador.'
+          : 'Ciudad · pide ' + DEMANDA + ' MW de los ' + this.pSuave.toFixed(1).replace('.', ',') + ' MW que llegan · abastecida ' + Math.round(this.pCiudad * 100) + ' %';
+        if (this.cityText.textContent !== txt) this.cityText.textContent = txt;
+      }
+
+      // Descarga de los tubos de aspiración: agua turbulenta y espuma en el canal de fuga.
+      {
+        const D = anim.descarga; let k = 0;
+        D.visible = !isolated;
+        if (D.visible) this.channels.forEach((z, i) => {
+          const q = this.targets[i] || 0;
+          for (let j = 0; j < 26; j++, k++) {
+            if (q <= 0) { mt4.makeScale(0, 0, 0); D.setMatrixAt(k, mt4); continue; }
+            const u = (t * (.16 + .22 * q) + j / 26 + i * .37) % 1;
+            const xd = 16.6 + u * (9 + 14 * q);
+            vP.set(xd, prof(xd)[0] + 2.62 + .1 * Math.sin(t * 6 + j), z + Math.sin(j * 2.39 + i) * (2.2 + 4 * u));
+            const e = (1 - u) * (.6 + 1.1 * Math.sqrt(q));
+            mt4.compose(vP, qId, vS.set(e * 1.5, e * .1, e * .9));
+            D.setMatrixAt(k, mt4);
+          }
+        });
+        D.instanceMatrix.needsUpdate = true;
+      }
 
       // animales: caminan, pastan y siguen el relieve
       anim.animales.forEach(a => {
@@ -2390,6 +3238,39 @@ class Component extends DCLogic {
           a.alas.forEach(al => { al.p.rotation.x = flap * 0.85 * al.s; });
         });
       });
+      // Rótulos: tamaño fijo en pantalla, atenuación con la distancia y
+      // prioridad para que no se superpongan al girar la cámara.
+      {
+        const W = stage.clientWidth || 1, H = stage.clientHeight || 1, ocupados = [];
+        const tanF = Math.tan(camera.fov * Math.PI / 360) / camera.zoom;
+        for (const r of rotulos) {
+          const s = r.label;
+          let alfa = 0;
+          if (this.labelsOn && (r.want ? r.want() : s.visible)) {
+            const d = camera.position.distanceTo(s.position);
+            alfa = 1 - ss(r.max * .7, r.max, d);
+            const alto = r.alto * 2 * d * tanF / H;
+            s.scale.set(alto * r.aspecto, alto, 1);
+            vRot.copy(s.position).project(camera);
+            if (vRot.z > 1 || Math.abs(vRot.x) > 1 - r.alto * r.aspecto / W || Math.abs(vRot.y) > 1 - r.alto / H) alfa = 0;
+            const cx = (vRot.x + 1) * W / 2, cy = (1 - vRot.y) * H / 2, w = r.alto * r.aspecto / 2 + 3, h = r.alto / 2 + 3;
+            if (alfa > .05) {
+              if (ocupados.some(o => Math.abs(o[0] - cx) < o[2] + w && Math.abs(o[1] - cy) < o[3] + h)) alfa = 0;
+              else ocupados.push([cx, cy, w, h]);
+            }
+          }
+          s.visible = alfa > .02; s.material.opacity = alfa;
+          if (r.linea) {
+            r.linea.visible = r.punto.visible = s.visible;
+            if (s.visible) {
+              const p = r.linea.geometry.attributes.position;
+              p.setXYZ(1, s.position.x, s.position.y, s.position.z); p.needsUpdate = true;
+              r.linea.material.opacity = r.punto.material.opacity = alfa * .9;
+              r.punto.scale.setScalar(3.5 * 2 * r.ancla.distanceTo(camera.position) * tanF / H);
+            }
+          }
+        }
+      }
       if (this.audio) this.audio(f, dt, t);
       (anim.botes || []).forEach(b => {
         b.position.y = this.level + 0.3 + Math.sin(t * 0.9 + b.userData.f) * 0.22;

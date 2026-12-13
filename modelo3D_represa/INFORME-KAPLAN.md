@@ -58,4 +58,70 @@ Tres revisiones independientes evaluaron ciencia, funcionamiento técnico y peda
 | Interfaz | Se activaron las 18 opciones, los tres niveles gráficos, el audio y la lluvia. Se comprobó la separación de panel y lienzo en 320 × 573, 390 × 800, 820 × 440 y 1280 × 720 |
 | Temporización | Última muestra de Chrome sin interfaz visible, 46 cuadros/s en el corte inicial. Con un cuadro forzado de 553 ms se midieron 74,89 rpm para 75 nominales |
 
-Para repetir las pruebas desde la raíz, ejecutar **node __tools__/kaplan-balance.cjs** y **node __tools__/kaplan-ui.cjs**. La segunda requiere Playwright, Chrome y acceso al CDN. La prueba de interfaz activa todas las cámaras, sin calificar automáticamente la calidad visual. Se inspeccionaron capturas de conjunto, generador, vertedero, panel, gráficos y vistas móviles. Los tamaños móviles son emulados. El rendimiento observado no certifica una GPU integrada ni un teléfono físico.
+## Ampliación · central, modos de visualización y red eléctrica
+
+Segunda etapa, 13 de diciembre de 2026. El balance hidráulico (`balanceAt`) y sus ecuaciones no cambiaron.
+
+### Qué se agregó
+
+- **Central construida.** Las tres unidades quedan dentro de una central de pie de presa, en la línea de Yacyretá o Itaipú sin reproducirlas. Tiene bloque de unidades de hormigón, sala de máquinas con ventanales, pilastras, cubierta con lucernario y puente grúa. También tiene carcasas de generadores con barandas y escaleras de mantenimiento, acceso desde la subestación y playa de transformadores con muros cortafuego y barandas.
+- **Tres modos con el mismo modelo y el mismo ensayo.**
+  - **Realista:** la central construida; las máquinas internas no se dibujan.
+  - **Rayos X:** el hormigón se vuelve transparente, con aristas cian. Se distinguen las tomas, el conducto forzado (azul), el distribuidor, el rodete, el eje, el generador y el tubo de aspiración (verde azulado).
+  - **Corte:** un plano rayado pasa por el eje de la unidad 3 y su conducto se secciona con el mismo plano. El vertedero y la presa que quedan delante se dibujan transparentes, como en una lámina técnica.
+- **Recorrido del agua corregido.**
+  - El rodete está a la cota del agua de restitución, unos −2 m.
+  - La boca del tubo de aspiración queda sumergida y el radio del tubo crece 30 %.
+  - Los conductos nacen en el paramento, con 6,8 m de agua sobre la clave a cota 18.
+  - Aguas abajo hay un único nivel de restitución.
+  - El distribuidor (álabes directrices) gira con el caudal. La compuerta de toma queda abierta con la unidad en servicio y cerrada fuera de servicio.
+- **Cadena eléctrica completa.** Generador (13,8 kV) → pletinas de fase L1, L2 y L3 con pasamuros e interruptor de generador → transformador elevador → subestación elevadora (pórtico, seccionadores, interruptores, barras colectoras, salida, cerco y sala de control) → línea de 132 kV en torres con fundaciones → subestación reductora (13,2 kV) → transformador de poste → baja tensión trifásica con neutro → acometidas a viviendas, almacén, farmacia, edificio, iglesia y alumbrado. La línea continúa hacia otras ciudades (SADI). Los conductores son cables finos y oscuros sobre aisladores de porcelana; no parecen caños.
+- **Pulsos de energía.**
+  - Todos los tramos usan una sola escala: la potencia del tramo sobre 39,6 MW.
+  - Desaparecen con 0 MW. Abrir solo el vertedero no produce pulsos ni electricidad.
+  - La ciudad pide 10 MW. Si la generación no alcanza se desconectan sectores, y sin generación queda a oscuras.
+- **Rótulos.** Tienen tamaño fijo en pantalla y línea indicadora hacia la pieza, se atenúan con la distancia y ceden el lugar si se superponen. Se encienden y apagan con el botón Etiquetas. El rótulo del vertedero se ancla sobre la cresta.
+- **Fichas.** Al tocar una pieza se muestra su función, el principio físico y los conceptos del programa: energía potencial gravitatoria, presión hidrostática, caudal, energía cinética, torque, inducción, Faraday-Lenz, corriente alterna, transformación de tensión, efecto Joule y conservación de la energía. La Guía suma los pasos Transporte y Uso y pérdidas, y una tabla de conceptos por componente.
+- **Gráficos y rendimiento.**
+  - Hay reflejos de entorno (PMREM, calculados una sola vez) y el color del embalse varía con la profundidad.
+  - Hay espuma en las descargas.
+  - Las piezas estáticas se unen por material (`fundir`): las llamadas de dibujo bajan de 217 a 151.
+  - El agua, los vidrios y los pulsos no proyectan sombra.
+  - Las sombras se renuevan en cada cuadro en calidad Alta y cada tres en Media.
+
+### Simplificaciones del modelo
+
+- **Transición de la escena:** el panel muestra el régimen estacionario. La escena tarda unos segundos en llegar a él para que se vea el cambio; esa demora es ilustrativa.
+- **Balance de la ciudad:** la central puede generar más que la demanda de la ciudad (10 MW fijos). El excedente sigue por la línea hacia otras ciudades, que no se dibujan. La ciudad no tiene baterías ni otras fuentes.
+- **Pérdidas:** las de transformación y transmisión no se calculan; están incluidas en el rendimiento global η.
+- **Tensiones:** 13,8 kV, 132 kV, 13,2 kV y 220/380 V son valores típicos en Argentina, ilustrativos. Los colores de fase siguen la convención IEC.
+- **Conducto y generador:** la geometría del conducto es didáctica: un codo con el eje en su interior, sin cámara espiral completa. La velocidad de 75 rpm con 80 polos se conserva para mantener la relación f = polos × rpm / 120 = 50 Hz; un Kaplan de este salto giraría más rápido.
+
+### Auditoría adversarial y correcciones
+
+Cinco revisiones independientes probaron el modelo en Chrome desde distintas cámaras y en los tres modos: ingeniería hidráulica, ingeniería eléctrica, gráficos 3D, Física y software.
+
+- **Hidráulica:** rodete por encima del agua de restitución, boca del tubo de aspiración descubierta, dos niveles de agua aguas abajo, conductos que sobresalían en el embalse y compuerta usada como válvula de regulación.
+- **Eléctrica:** balance de energía sin explicar, pulsos de la ciudad más brillantes que los de la línea, torre 4 en el río, cadenas de aisladores flotando, transformador de poste sin conectar, baja tensión con dos conductores y pletinas que cortaban las pilastras.
+- **3D:** objetos transparentes que proyectaban sombra, mapa de sombras costoso, cámara del corte debajo del terreno, rótulo del vertedero oculto y un hueco en la fachada sur.
+- **Software:** la cámara no volvía al pasar a Realista, el clic elegía el agua en vez de la pieza, el selector quedaba estrecho en el celular y la ficha se ocultaba con el panel abierto.
+- **Física:** balance de energía, "salto neto" en lugar de salto, jerga sin explicar, pulsos presentados como partículas, interruptor "con carga" y "sólo" con tilde.
+
+Todos estos hallazgos se corrigieron y las pruebas se repitieron.
+
+| Prueba | Resultado observado |
+|---|---|
+| `central-modos.cjs` | Tres modos sin errores de WebGL. Con las tres unidades cerradas y el vertedero abierto, 0,00 MW, 0 pulsos y la ciudad apagada. Los rótulos se apagan y se vuelven a encender |
+| `central-ui.cjs` | El clic identifica la sala de máquinas, el transformador, el vertedero y el eje en Rayos X. Sin desborde horizontal en 390 × 800 y 820 × 440 |
+| `kaplan-ui.cjs` | 75, 75 y 0 rpm, 60 cuadros/s en el modo realista, 18 vistas. Chrome OK |
+| `kaplan-balance.cjs` | 9.800 estados y 2 ensayos de vaciado y llenado correctos |
+
+### Pendientes conocidos
+
+- **Capacidad del vertedero.** La curva didáctica entrega 600 m³/s con 5 m de carga, más de lo que admiten tres vanos de 6,3 m (unos 360 a 445 m³/s). Corregirla exige cambiar `balanceAt` y sus pruebas.
+- **Nivel aguas abajo y cuenco.** El nivel aguas abajo no sube con el caudal y no hay cuenco amortiguador modelado. El resalto es una representación visual.
+- **Turbina.** Falta la cámara espiral completa; el eje atraviesa el codo del conducto.
+- **Vegetación.** Los árboles no están instanciados y siguen proyectando sombra; es el mayor costo restante en equipos con gráficos integrados.
+- **Indicación en inglés.** La indicación "Drag to orbit" proviene del componente del escenario y sigue en inglés.
+
+Para repetir las pruebas desde la raíz, ejecutar **node __tools__/kaplan-balance.cjs**, **node __tools__/kaplan-ui.cjs**, **node __tools__/central-modos.cjs <carpeta>** y **node __tools__/central-ui.cjs <carpeta>**. La segunda requiere Playwright, Chrome y acceso al CDN. La prueba de interfaz activa todas las cámaras, sin calificar automáticamente la calidad visual. Se inspeccionaron capturas de conjunto, generador, vertedero, panel, gráficos y vistas móviles. Los tamaños móviles son emulados. El rendimiento observado no certifica una GPU integrada ni un teléfono físico.
