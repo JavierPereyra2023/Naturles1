@@ -1,0 +1,40 @@
+const fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict'), vm=require('node:vm')
+const file=path.resolve(__dirname,'../modelo3D_represa/Represa Hidroelectrica 3D (standalone).html')
+const source=fs.readFileSync(file,'utf8').split('id="kaplan-source">')[1].split('</script>')[0]
+const Unit=vm.runInNewContext(source+'\nComponent',{DCLogic:class{constructor(props){ this.props=props }},React:{createRef:()=>({})}})
+const lab=new Unit({})
+const eq=(a,b)=>assert(Math.abs(a-b)<1e-7, a+' != '+b)
+let count=0
+for(const manual of [false,true]) for(const level of [16,16.001,18,19.999,20])
+for(const incoming of [0,2,5,80,156,240,480])for(const release of [0,.01,.02,.5,1])
+for(const limits of [[0,0,0],[1,1,1],[1,0,0],[0,1,0],[0,0,1],[1,.5,0],[.05,.7,.2]])
+for(const efficiency of [0,.65,.9,1]){
+  Object.assign(lab,{manual,level,aperturaObj:incoming/240,release,limits,efficiency,energy:0,elapsed:0,history:[]})
+  const b=lab.balanceAt(level)
+  eq(b.q+b.bypass+b.net,incoming)
+  eq(b.units.reduce((s,u)=>s+u.flow,0),b.q)
+  eq(b.hydraulic,9810*b.q*(level-1.3)/1e6)
+  eq(b.mw,b.hydraulic*efficiency)
+  assert(b.gate>=0 && b.gate<=1.0000001)
+  b.units.forEach((unit,i)=>{
+    assert(unit.flow<=80*limits[i]+1e-8 && unit.flow>=0)
+    eq(unit.rpm,unit.flow?75:0)
+    eq(unit.mw,9810*unit.flow*b.head*efficiency/1e6)
+  })
+  lab.advance(10)
+  eq(lab.elapsed,10)
+  assert(lab.level>=16 && lab.level<=20)
+  if(!b.q || !efficiency)eq(lab.energy,0)
+  if(!b.net){eq(lab.level,level);eq(lab.energy,10*b.mw/3600)}
+  count++
+}
+Object.assign(lab,{level:18,limits:[1,1,1],manual:true,release:0,aperturaObj:0,energy:0,efficiency:.9})
+lab.advance(600)
+eq(lab.level,16)
+eq(lab.energy,9810*.9*120000*15.7/3.6e9)
+Object.assign(lab,{limits:[0,0,0],aperturaObj:2,energy:0})
+lab.advance(600)
+eq(lab.level,20)
+eq(lab.balanceAt(20).bypass,480)
+eq(lab.energy,0)
+console.log(count+' estados y 2 ensayos de vaciado y llenado correctos')
