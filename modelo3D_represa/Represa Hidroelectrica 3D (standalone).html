@@ -1084,7 +1084,7 @@ class Component extends DCLogic {
       ['Toma','La compuerta de toma se cierra para inspección o emergencias. Con la unidad en servicio queda abierta y el caudal lo regula el distribuidor. La presión y la velocidad del agua permiten transferir energía hidráulica al rodete.',[1,4,79,1,4,37],'#007e89'],
       ['Rodete','El agua baja entre las palas (álabes). La fuerza sobre las palas produce un momento de giro (torque). La potencia mecánica es torque por velocidad angular.',[8,33,27,4,.6,27],'#98610c'],
       ['Eje','El rodete y el rotor del generador giran juntos. El eje transmite el efecto de giro de la fuerza (torque). Las unidades en red giran a 75 rpm aunque varíe su potencia.',[1,6,69,1,6,27],'#94610d'],
-      ['Generador','Al girar el rotor frente a las bobinas fijas, cambia el flujo magnético y se induce tensión alterna. Con el rotor detenido no hay inducción por giro. Se muestra un par de polos en lugar de 80. Las líneas simbolizan el campo, sin escala angular.',[14,24,49,4,17,37],'#7743a1'],
+      ['Generador','Al girar el rotor frente a las bobinas fijas, cambia el flujo magnético y se induce tensión alterna. Con el rotor detenido no hay inducción por giro. Se muestra un par de polos en lugar de 80. Las líneas del campo son cerradas: salen del polo norte, atraviesan las bobinas y vuelven por el polo sur y el rotor. Cada bobina brilla naranja o violeta según el sentido de la tensión inducida: en el dibujo completa un ciclo por vuelta; con 40 pares de polos completa 40 ciclos por vuelta: 40 × 1,25 vueltas por segundo = 50 Hz.',[14,24,49,4,17,37],'#7743a1'],
       ['Tubo de aspiración','El conducto se ensancha bajo las palas. Al aumentar el área, disminuye la velocidad media y parte de la energía cinética se transforma en presión antes de la descarga.',[1,0,59,1,0,17],'#007e89'],
       ['Vertedero','El agua evita los rodetes. Su energía se transforma en remolinos, que terminan calentando apenas el agua, y en sonido. Este caudal aporta cero MW.',[43,25,-12,2,10,0],'#ab4717'],
       ['Río aguas abajo','El río recibe tanto el agua turbinada como la vertida. Si sale más de lo que entra, baja el nivel del embalse.',[98,49,53,47,1,4],'#087680'],
@@ -1902,6 +1902,7 @@ class Component extends DCLogic {
     }
     blade.computeVertexNormals();
     const white=new THREE.MeshStandardMaterial({color:0xf4fcff});
+    const mDistribuidor=new THREE.MeshStandardMaterial({color:0x7d9a3a,roughness:.5,metalness:.25});
     const axis=new THREE.Vector3(0,1,0);
     const units=this.channels.map((z,index)=>{
       const group=new THREE.Group();
@@ -1930,10 +1931,12 @@ class Component extends DCLogic {
       const fixed=new THREE.Group(); induction.add(fixed);
       const polePair=new THREE.Group();generator.add(polePair);
       const winding=new THREE.TorusGeometry(.51,.095,6,16);
-      const copper=new THREE.MeshStandardMaterial({color:0xe98842,metalness:.4,roughness:.34});
+      const bobinas=[];
       for(let i=0;i<10;i++){
         const angle=Math.PI*.8+i*Math.PI*1.4/9;
+        const copper=new THREE.MeshStandardMaterial({color:0xe98842,metalness:.4,roughness:.34});
         const coil=new THREE.Group();coil.name='bobina_fija_'+i;
+        coil.userData.angulo=angle; coil.userData.fem=0; bobinas.push({coil,copper,angle});
         coil.position.set(Math.cos(angle)*3.62,0,Math.sin(angle)*3.62);
         coil.rotation.y=-angle;
         for(let j=0;j<5;j++){
@@ -1942,15 +1945,29 @@ class Component extends DCLogic {
         }
         fixed.add(coil);
       }
-      const magnet=mk(cyl(2.42,2.42,2.7,40),mat.aceroOsc,'núcleo_magnético');
+      // Núcleo translúcido: deja ver cómo las líneas de campo se cierran por dentro del rotor.
+      const magnet=mk(cyl(2.42,2.42,2.7,40),new THREE.MeshStandardMaterial({color:0x6e767d,roughness:.5,metalness:.4,transparent:true,opacity:.42,depthWrite:false}),'núcleo_magnético');
       polePair.add(magnet);
-      for(const [side,color] of [[1,0xd84932],[-1,0x2688e5]]){
-        const pole=mk(box(.54,2.5,2.2),new THREE.MeshStandardMaterial({color}),'polo',[side*2.36,0,0]);
-        polePair.add(pole);
+      const mCampo=new THREE.MeshBasicMaterial({color:0x75f8ee}), flecha=new THREE.ConeGeometry(.13,.34,8);
+      for(const [side,color,nombre] of [[1,0xd84932,'polo_norte'],[-1,0x2688e5,'polo_sur']]){
+        const pole=mk(box(.54,2.5,2.2),new THREE.MeshStandardMaterial({color}),nombre,[side*2.36,0,0]);
+        pole.userData.angulo=side>0?0:Math.PI; polePair.add(pole);
         for(const h of [-.74,0,.74]){
-          const path=new THREE.CatmullRomCurve3([[2.65,h,0],[3.6,h,side*1.7],[0,h,4.3*side],[-3.6,h,side*1.7],[-2.65,h,0]].map(v=>new THREE.Vector3(...v)));
-          polePair.add(mk(new THREE.TubeGeometry(path,32,.035,5,false),
-            new THREE.MeshBasicMaterial({color:0x75f8ee}),'campo_simbólico'));
+          const pts=[];
+          // Afuera del rotor: de N (x>0) a S (x<0) por el lado z = side·r, a través de las bobinas.
+          for(let k=0;k<=16;k++){
+            const a=k/16*Math.PI, r=2.65+1.65*Math.sin(a)**.6;
+            pts.push(new THREE.Vector3(r*Math.cos(a),h,side*r*Math.sin(a)));
+          }
+          // Adentro del núcleo: de S a N, cerrando la trayectoria.
+          for(let k=1;k<6;k++) pts.push(new THREE.Vector3(-2.2+4.4*k/6,h,side*.35*Math.sin(k/6*Math.PI)));
+          const path=new THREE.CatmullRomCurve3(pts,true);
+          const linea=mk(new THREE.TubeGeometry(path,64,.035,5,true),mCampo,'campo_simbólico');
+          linea.userData.cerrada=true; polePair.add(linea);
+          // Flecha en el entrehierro del lado norte: el campo sale del polo N.
+          const p=path.getPointAt(.04), d=path.getTangentAt(.04);
+          const cono=mk(flecha,mCampo,'sentido_del_campo',[p.x,p.y,p.z]);
+          cono.quaternion.setFromUnitVectors(axis,d); polePair.add(cono);
         }
       }
       const genNotes=[tag('Bobinas',-1,19,z,3.2,'#97511d'),tag('Rotor',6.4,20,z,3.1,'#61419e')];
@@ -2029,7 +2046,7 @@ class Component extends DCLogic {
       const alabesDir=[];
       for(let k=0;k<16;k++){
         const pivote=new THREE.Group(); pivote.rotation.y=k*Math.PI/8; distribuidor.add(pivote);
-        const alabe=mk(box(.08,.9,1.2),mat.amarillo,'alabe_directriz',[2.45,0,0]); pivote.add(alabe); alabesDir.push(alabe);
+        const alabe=mk(box(.08,.9,1.2),mDistribuidor,'alabe_directriz',[2.45,0,0]); pivote.add(alabe); alabesDir.push(alabe);
       }
       distribuidor.add(mk(new THREE.TorusGeometry(3.05,.09,6,48),mat.aceroOsc,'anillo_de_regulacion',[0,.5,0],[Math.PI/2,0,0]));
       const trace=new THREE.InstancedMesh(new THREE.ConeGeometry(.19,.65,8),new THREE.MeshBasicMaterial({color:0xcaffff}),80);
@@ -2060,7 +2077,6 @@ class Component extends DCLogic {
         gate.visible=duct.visible=liner.visible=trace.visible=!showGen;
         generator.material=showGen?hiddenRotor:mat.cobre;
         genNotes.forEach(label=>label.visible=showGen);
-        if(showGen)copper.emissive.setRGB(.25*f*this.efficiency,.08*f*this.efficiency,0);
         shaft.scale.y=this.closeUp ? .12 : 1;
         shaft.position.y=largoEje/2*shaft.scale.y;
         gate.position.y=vertical+7+(f>0?6.6:0);
@@ -2072,6 +2088,15 @@ class Component extends DCLogic {
         // y la fase de cruce sigue al eje, incluso al cambiar la apertura.
         travel=(travel+dt*this.rpm(f)*Math.PI/(30*pitch))%(24*interval);
         runner.rotation.y=(travel*pitch)%(2*Math.PI);
+        if(showGen){
+          // Con N en el eje x local del rotor, el flujo en la bobina de ángulo φ es Φ ∝ cos(φ + θ).
+          // ε = −dΦ/dt ∝ ω·sin(φ + θ): sin giro no hay tensión, y su signo alterna al pasar cada polo.
+          const w=this.rpm(f)/75, th=runner.rotation.y;
+          for(const b of bobinas){
+            const e=w*Math.sin(b.angle+th); b.coil.userData.fem=e;
+            if(e>=0) b.copper.emissive.setRGB(.55*e,.2*e,0); else b.copper.emissive.setRGB(.12*-e,.2*-e,.6*-e);
+          }
+        }
         discharge=(discharge+dt*f)%1;
         trace.count=0;
         cursor.scale.setScalar(1);

@@ -116,6 +116,22 @@ Todos estos hallazgos se corrigieron y las pruebas se repitieron.
 | `kaplan-ui.cjs` | 75, 75 y 0 rpm, 60 cuadros/s en el modo realista, 18 vistas. Chrome OK |
 | `kaplan-balance.cjs` | 9.800 estados y 2 ensayos de vaciado y llenado correctos |
 
+### Fidelidad del generador y de las vistas individuales
+
+- **Mecánica.** El rotor, el eje y el rodete forman un solo cuerpo y giran a 75 rpm. El estator, las bobinas y el distribuidor quedan fijos. La prueba lo mide en las matrices de mundo durante 1,5 s, en cada modo y en cada vista.
+- **Polos y campo.** El dibujo muestra un par de polos, N y S, opuestos a 180°. Antes, las líneas de campo eran arcos abiertos. Ahora son trayectorias cerradas: salen del polo N, cruzan el entrehierro y las bobinas, vuelven por el lado del estator, entran al polo S y se cierran por el núcleo del rotor. El núcleo es translúcido para que se vea el regreso, y una flecha indica que el campo sale del polo N.
+- **Faraday-Lenz.** Antes, todas las bobinas brillaban igual, en proporción a la apertura. Ahora cada bobina muestra su propia tensión inducida, ε ∝ ω·sen(φ + θ), donde φ es la posición angular de la bobina y θ el ángulo del rotor. Brilla naranja con un signo y violeta con el otro, y la tensión vale cero con el rotor detenido. La relación f = p·n/120 da 50 Hz con 80 polos y 75 rpm. El dibujo completa un ciclo por vuelta porque solo tiene un par de polos; el texto lo explica.
+- **Distribuidor y rodete.** Los álabes directrices, fijos y regulables, pasaron a verde oliva, el color de su ficha. Antes eran amarillos y se confundían con las palas anaranjadas del rodete.
+- **Conductos.** No se modificaron:
+  - Los trazadores y la estela quedan dentro del conducto.
+  - El tubo de aspiración se ensancha sin estrecharse desde el rodete (radio 3,2 m) hasta la boca (4,16 m).
+  - Las palas (3,16 m) no tocan la pared, y el distribuidor queda por encima del rodete.
+  - El rotor (2,75 m) no toca el estator (2,8 m), y entre los polos y las bobinas queda un entrehierro.
+
+| Prueba | Resultado observado |
+|---|---|
+| `central-fidelidad.cjs` | **Sincronismo:** rodete, eje y rotor giran a 75 ± 0,05 rpm en Realista, Rayos X, Corte, Hélices y Perfil 1, sin desfase entre las piezas, y las piezas fijas no se mueven. **Mismo estado en todas las vistas:** igual ángulo del distribuidor (0,775 rad con 50 %) e igual potencia en todas las vistas. **Generador:** 6 líneas de campo cerradas, error de fem igual a 0, la tensión cambia de signo al girar y con el distribuidor cerrado vale 0. **Conductos:** 50 de 50 trazadores y 42 de 42 partículas de la estela dentro del conducto, y sin intersecciones |
+
 ### Pendientes conocidos
 
 - **Capacidad del vertedero.** La curva didáctica entrega 600 m³/s con 5 m de carga, más de lo que admiten tres vanos de 6,3 m (unos 360 a 445 m³/s). Corregirla exige cambiar `balanceAt` y sus pruebas.
@@ -124,4 +140,4 @@ Todos estos hallazgos se corrigieron y las pruebas se repitieron.
 - **Vegetación.** Los árboles no están instanciados y siguen proyectando sombra; es el mayor costo restante en equipos con gráficos integrados.
 - **Indicación en inglés.** La indicación "Drag to orbit" proviene del componente del escenario y sigue en inglés.
 
-Para repetir las pruebas desde la raíz, ejecutar **node __tools__/kaplan-balance.cjs**, **node __tools__/kaplan-ui.cjs**, **node __tools__/central-modos.cjs <carpeta>** y **node __tools__/central-ui.cjs <carpeta>**. La segunda requiere Playwright, Chrome y acceso al CDN. La prueba de interfaz activa todas las cámaras, sin calificar automáticamente la calidad visual. Se inspeccionaron capturas de conjunto, generador, vertedero, panel, gráficos y vistas móviles. Los tamaños móviles son emulados. El rendimiento observado no certifica una GPU integrada ni un teléfono físico.
+Para repetir las pruebas desde la raíz, ejecutar **node __tools__/kaplan-balance.cjs**, **node __tools__/kaplan-ui.cjs**, **node __tools__/central-modos.cjs <carpeta>** y **node __tools__/central-ui.cjs <carpeta>** y **node __tools__/central-fidelidad.cjs <carpeta>**. La segunda requiere Playwright, Chrome y acceso al CDN. La prueba de interfaz activa todas las cámaras, sin calificar automáticamente la calidad visual. Se inspeccionaron capturas de conjunto, generador, vertedero, panel, gráficos y vistas móviles. Los tamaños móviles son emulados. El rendimiento observado no certifica una GPU integrada ni un teléfono físico.
