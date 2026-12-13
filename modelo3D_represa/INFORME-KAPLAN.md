@@ -132,6 +132,17 @@ Todos estos hallazgos se corrigieron y las pruebas se repitieron.
 |---|---|
 | `central-fidelidad.cjs` | **Sincronismo:** rodete, eje y rotor giran a 75 ± 0,05 rpm en Realista, Rayos X, Corte, Hélices y Perfil 1, sin desfase entre las piezas, y las piezas fijas no se mueven. **Mismo estado en todas las vistas:** igual ángulo del distribuidor (0,775 rad con 50 %) e igual potencia en todas las vistas. **Generador:** 6 líneas de campo cerradas, error de fem igual a 0, la tensión cambia de signo al girar y con el distribuidor cerrado vale 0. **Conductos:** 50 de 50 trazadores y 42 de 42 partículas de la estela dentro del conducto, y sin intersecciones |
 
+### Sonido real de agua y turbina
+
+El botón **Sonido ambiente** mezcla dos grabaciones reales de Wikimedia Commons, guardadas en `modelo3D_represa/audio/`. El volumen de cada una sigue el estado de la central:
+
+- `turbina-francis.mp3` (50 s): turbina Francis en funcionamiento, de Work With Sounds / Konrad Gutkowski, con licencia CC BY 4.0. Suena solo con unidades en servicio y más fuerte en la sala o en las vistas de detalle.
+- `agua-cascada.mp3` (25 s): agua blanca al pie de una cascada, de Benzband, con licencia CC BY-SA 3.0. Crece con la apertura del vertedero y, más suave, con el caudal turbinado.
+
+Se tomó el tramo estable de cada grabación, sin los fundidos de entrada y salida. El volumen se igualó a unos −20 LUFS y se cruzaron los extremos para que el bucle no tenga cortes. Dos copias de cada archivo se relevan con un fundido de 0,45 s. Los créditos figuran en la pestaña Escena. La página recuerda si el sonido quedó encendido: al refrescar, vuelve con el primer toque o tecla, porque el navegador no permite reproducir audio sin un gesto del usuario. Si los archivos no cargan, vuelve el sonido sintetizado. La lluvia, el viento, las aves y los grillos siguen sintetizados. Simplificación: la grabación es de una turbina Francis, no de una Kaplan; el zumbido es parecido.
+
+La prueba `central-sonido.cjs` comprueba que las grabaciones cargan desde file://, que el relevo del bucle no deja silencio, que al refrescar el sonido vuelve con el primer toque, que la turbina calla con las tres unidades cerradas, que el agua suena más fuerte con el vertedero abierto y que el botón para silenciar detiene todo.
+
 ### Pendientes conocidos
 
 - **Capacidad del vertedero.** La curva didáctica entrega 600 m³/s con 5 m de carga, más de lo que admiten tres vanos de 6,3 m (unos 360 a 445 m³/s). Corregirla exige cambiar `balanceAt` y sus pruebas.
