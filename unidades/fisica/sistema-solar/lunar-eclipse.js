@@ -729,17 +729,7 @@
     moonMesh = new THREE.Mesh(moonGeo, moonMat);
     orbitGroup.add(moonMesh);
 
-    // Mapas astronómicos reales con respaldo procedimental si no hay conexión.
-    const hdTexture = new THREE.TextureLoader();
-    const loadHDTexture = (url, apply) => hdTexture.load(url, tex => {
-      tex.encoding = THREE.sRGBEncoding;
-      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      apply(tex);
-    }, undefined, () => {});
-    loadHDTexture('https://www.solarsystemscope.com/textures/download/2k_sun.jpg', tex => { sunMat.map = tex; sunMat.emissiveMap = tex; sunMat.needsUpdate = true; });
-    loadHDTexture('https://www.solarsystemscope.com/textures/download/2k_earth.jpg', tex => { earthMat.map = tex; earthMat.needsUpdate = true; });
-    loadHDTexture('https://www.solarsystemscope.com/textures/download/2k_earth_clouds.jpg', tex => { cloudsMat.map = tex; cloudsMat.needsUpdate = true; });
-    loadHDTexture('https://www.solarsystemscope.com/textures/download/2k_moon.jpg', tex => { moonMat.map = tex; moonMat.needsUpdate = true; });
+    // Texturas 100 % procedurales: sin pedidos externos (funciona offline y con file://).
 
     // --- CONOS DE SOMBRA 3D SEMITRANSPARENTES ---
     shadowConesGroup = new THREE.Group();

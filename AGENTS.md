@@ -107,7 +107,27 @@ Dentro de `unidades/fisica/fuerzas/`:
 
 ---
 
-## 6. Estado actual y pendientes
+## 6. Subagentes y comandos de revisión (2026-11-21)
+
+Definidos en `.opencode/agents/` (formato V2, `mode: subagent`). El agente principal los orquesta con la herramienta `subagent`; ninguno edita archivos, solo informan.
+
+| Agente | Qué revisa | Permisos |
+| --- | --- | --- |
+| `ortografia` | Tildes, puntuación, unidades SI, mayúsculas, nombres científicos, consistencia de estilo. Voseo rioplatense = correcto. | Lee y corre shell; **no** edita. |
+| `experto-naturales` | Corrección conceptual, terminología, unidades, analogías y adecuación a 1° año (contra `planificacion_1.4_2026_Naturales.pdf`). | Lee y corre shell; **no** edita. |
+
+Comando `/revision [ruta]` — lanza los dos en paralelo y consolida un único informe por archivo y gravedad. Sin argumento revisa todo el sitio.
+
+Reglas:
+
+- Los subagentes devuelven hallazgos (`archivo:línea`, texto actual, corrección, gravedad). **El agente principal aplica los cambios**, y solo si el usuario lo pide.
+- Término científico dudoso → gana `experto-naturales`; forma y puntuación → gana `ortografia`.
+- `ortografia` no toca identificadores, clases, rutas, slugs ni bloques de código.
+- Si un hallazgo es mojibake (`Ã¡`, `Â°`), es encoding: se reporta aparte.
+
+---
+
+## 7. Estado actual y pendientes
 
 Ver `MEMORIA.md` sección "Implementado 2026-07-26" para el detalle de esta sesión, y "Pendientes" más arriba para lo que falta.
 
