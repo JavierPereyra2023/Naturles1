@@ -66,13 +66,14 @@
       overflow: hidden;
     }
     canvas { display: block; outline: none; }
+    @media (max-width: 560px) { div.note { display: none; } }
     .note {
       position: absolute;
       left: 16px;
       bottom: 16px;
       max-width: 60%;
       font: 400 12px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: rgba(26, 25, 21, 0.55);
+      color: rgba(203, 213, 225, 0.72);
       user-select: none;
     }
     .err {
@@ -101,7 +102,7 @@
       root.appendChild(this._err);
       const note = document.createElement('div');
       note.className = 'note';
-      note.textContent = 'Drag to orbit · scroll to zoom · right-drag to pan';
+      note.textContent = 'Arrastrá para rotar · rueda para acercar · clic derecho para desplazar';
       root.appendChild(note);
       /** Resolves with { THREE } once the scene is live — build the model
        *  in `await stage.ready` so nothing races the library load. */

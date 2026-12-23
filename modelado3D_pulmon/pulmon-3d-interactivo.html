@@ -96,6 +96,8 @@
     @keyframes load{to{transform:translateX(125%)}}
     .fallback{max-width:320px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6;padding:20px}
 
+    /* la ayuda choca con la barra de botones en marcos medianos */
+    @media(max-width:1000px){.hint{display:none}}
     @media(max-width:760px){
       .toolbar{left:10px;right:10px;bottom:10px;transform:none;justify-content:space-between;gap:2px}
       .tool{flex:1;padding:0 6px;min-width:0}

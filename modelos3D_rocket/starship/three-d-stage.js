@@ -90,13 +90,14 @@
     .toolbar button:hover { background: #fff; }
     .toolbar button:active { transform: translateY(1px); }
     .toolbar button[disabled] { opacity: 0.5; pointer-events: none; }
+    @media (min-width: 901px), (max-width: 720px) { div.note { display: none; } }
     .note {
       position: absolute;
       left: 16px;
       bottom: 16px;
       max-width: 60%;
       font: 400 12px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: rgba(26, 25, 21, 0.55);
+      color: rgba(203, 213, 225, 0.72);
       user-select: none;
     }
     .err {

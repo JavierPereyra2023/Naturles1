@@ -47,11 +47,11 @@
     background: rgba(56,189,248,.18); }
   #readout { position: fixed; left: 20px; bottom: 20px; z-index: 5; font-size: 12px;
     letter-spacing: .04em; color: #7dd3fc; pointer-events: none; }
-  #readout span { color: #475569; }
+  #readout span { color: #94a3b8; }
   #axis { position: fixed; left: 20px; top: 18px; z-index: 5; font-size: 10.5px;
-    letter-spacing: .16em; color: #3f4a5c; pointer-events: none; }
+    letter-spacing: .16em; color: #8290a5; pointer-events: none; }
 </style>
-<link rel="stylesheet" href="../rocket-viewer-theme.css?v=mobile5">
+<link rel="stylesheet" href="../rocket-viewer-theme.css?v=mobile6">
 </head>
 <body>
     <main>
@@ -67,7 +67,7 @@
   <button data-view="iso" title="Isométrica (0)" style="grid-column: span 3">ISO · 0</button>
 </div>
 <div id="readout">— <span>pasá el cursor sobre una pieza</span></div>
-<script src="three-d-stage.js"></script>
+<script src="three-d-stage.js?v=20261223b"></script>
 <script type="module">
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const stage = document.querySelector('three-d-stage');

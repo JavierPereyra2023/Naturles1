@@ -5827,6 +5827,11 @@
         const rect = canvas.parentElement.getBoundingClientRect();
         renderer.setSize(Math.max(1, rect.width), Math.max(1, rect.height), false);
         camera.aspect = rect.width / Math.max(1, rect.height);
+        // En marcos angostos (teléfono) abre el campo visual para que el corazón entre a lo ancho.
+        const anchoMinimo = 0.72;
+        camera.fov = camera.aspect < anchoMinimo
+          ? 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(17)) * anchoMinimo / camera.aspect))
+          : 34;
         camera.updateProjectionMatrix();
       }
 

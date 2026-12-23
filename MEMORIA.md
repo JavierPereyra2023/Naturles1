@@ -653,3 +653,11 @@ Los iframes usan `?v=20261223a`: subir la letra si se vuelve a tocar un modelo.
   punteadas = pieza tapada, solo si es la del paso. Se gira con el dedo o el mouse.
 - "Ver medidas" arranca apagado. En el celular el texto va abajo y el cohete arriba.
 - El largo de la cofia, las patas y los motores es fiel en escala; satélite y formas son esquemáticos.
+
+## Legibilidad y pantallas angostas (2026-12-23)
+
+- **Falcon 9**: el gris secundario pasó de `#5A6B60` a `#93A69A` (contraste mínimo 4,6:1) y los rótulos
+  de la ficha son un punto más grandes. Las otras páginas todavía usan el gris viejo.
+- **Visores**: la ayuda de los cohetes y del digestivo era casi negra sobre fondo oscuro; ahora se lee.
+- **Choques de interfaz corregidos**: eólico (tablet y teléfono acostado), represa (botón "Controles y datos"
+  y sonido cortado a 360 px), pulmón, leyenda del digestivo y corazón cortado en el teléfono.
