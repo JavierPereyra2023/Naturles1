@@ -23,7 +23,70 @@
   <script type="importmap">
   { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
   </script>
-  <script type="module" src="../../../assets/three/falcon9-scene.js"></script>
+  <!-- Escena inline para que funcione con file:// (los módulos locales no cargan desde file://).
+     Fuente original: assets/three/falcon9-scene.js -->
+  <script src="../../../assets/three/plano-cohete.js?v=20261223b"></script>
+  <script type="module">
+import * as THREE from 'three';
+
+// Falcon 9. Medidas en metros: 0 = boca de los motores, 70 = punta de la cofia.
+// El dibujo, la cámara y las medidas los resuelve assets/three/plano-cohete.js
+const R = 1.83;
+
+function construir(t, cohete) {
+  const arriba = new THREE.Group();
+  cohete.add(arriba);
+
+  const abrirCofia = PlanoCohete.cofia(t, arriba, 'fairing', 56.9, 70);
+  t.revol(arriba, 'stage2', [[0.6, 47.7], [R, 47.7], [R, 56.9]], { anillos: [47.7, 56.9] });
+  t.revol(arriba, 'stage2', t.campana(1.25, 43.4, 4.3), { seg: 28 });
+
+  t.revol(cohete, 'interstage', [[R, 41], [R, 47.7]]);
+  t.revol(cohete, 'stage1', [[0.05, 1.6], [R, 1.6], [R, 41]], { anillos: [1.6, 3.4, 41] });
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 8) * Math.PI * 2, r = i === 8 ? 0 : 1.25;      // ocho alrededor y uno en el centro
+    t.revol(cohete, 'stage1', t.campana(0.46, 0, 1.6), { x: Math.cos(a) * r, z: Math.sin(a) * r, seg: 18, anillos: [0] });
+  }
+  const patas = [0, 1, 2, 3].map((i) => {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    t.rejilla(cohete, 'fins', R, 42.6, 2, 1.5, a, 5);
+    return t.pata(cohete, 'legs', R, 2, 8.2, a);
+  });
+
+  return (v) => {
+    abrirCofia(v.cofia);
+    arriba.position.y = v.separa * 5.6 * t.e;
+    patas.forEach((mover) => mover(v.patas));
+  };
+}
+
+PlanoCohete.iniciar(THREE, {
+  prefijo: 'falcon9',
+  color: 0x3b82f6,
+  escala: 14.5 / 70,
+  giroInicial: 0.35,
+  pasos: ['fairing', 'stage2', 'interstage', 'stage1', 'fins', 'legs'],
+  // y = altura que se mira, d = distancia, sube = cuánto más alta está la cámara
+  vistas: [
+    { y: 13.0, d: 7.0, semiancho: 1.85 },
+    { y: 11.0, d: 7.4, semiancho: 1.0 },
+    { y: 9.5, d: 5.6, semiancho: 1.0 },
+    { y: 4.9, d: 16.0, semiancho: 1.4, semialto: 5.0 },
+    { y: 8.8, d: 4.4, semiancho: 1.1, sube: 1.7 },
+    { y: 0.9, d: 7.4, semiancho: 2.2, sube: 0.5 },
+  ],
+  poses: { fairing: { cofia: 1 }, stage2: { separa: 1 }, interstage: { separa: { fijo: 1 } }, legs: { patas: 1 } },
+  medidas: {
+    fairing: () => [{ alto: [56.9, 70], r: 7.6, texto: '13 m' }, { ancho: 5.2, y: 55.6, texto: '5,2 m' }],
+    stage2: (v) => [{ ancho: 3.7, y: 52.5 + v.separa * 5.6, texto: '3,7 m' }],
+    interstage: () => [{ ancho: 3.7, y: 44.4, texto: '3,7 m' }],
+    stage1: () => [{ alto: [0, 47.7], r: 9.5, texto: 'casi 50 m' }, { ancho: 3.7, y: 24, texto: '3,7 m' }],
+    fins: () => [{ ancho: 3.7, y: 45.4, texto: '3,7 m' }],
+    legs: () => [{ ancho: 18, y: -2.4, texto: 'unos 18 m' }],
+  },
+  construir,
+});
+  </script>
   <script>
     tailwind.config = {
       theme: {
@@ -31,7 +94,7 @@
           colors: {
             natura: {
               black: '#080C0A', dark: '#0E1410', gray: '#161C18', mid: '#242C28',
-              silver: '#A8B5AD', silverLight: '#C8D4CC', silverDark: '#5A6B60',
+              silver: '#A8B5AD', silverLight: '#C8D4CC', silverDark: '#93A69A',
               green: '#0D9488', greenLight: '#14B8A6', greenDark: '#0F766E',
               leaf: '#22C55E', water: '#38BDF8', energy: '#3B82F6', bio: '#DC2626',
             }
@@ -104,7 +167,7 @@
 .reveal.visible { opacity: 1; transform: translateY(0); }
 .search-overlay-input { width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); padding:16px 48px; color:#C8D4CC; font-family:'Inter',sans-serif; font-size:15px; border-radius:8px; outline:none; transition:border-color 0.3s,background 0.3s; }
 .search-overlay-input:focus { border-color:rgba(13,148,136,0.4); background:rgba(255,255,255,0.06); }
-.search-overlay-input::placeholder { color:#5A6B60; }
+.search-overlay-input::placeholder { color:#93A69A; }
 .search-overlay-results { margin-top:8px; background:#0E1410; border:1px solid rgba(255,255,255,0.08); border-radius:8px; max-height:380px; overflow-y:auto; display:none; }
 .search-overlay-results.active { display:block; }
 .search-result-item { display:flex; align-items:center; gap:12px; padding:12px 16px; cursor:pointer; font-family:'Inter',sans-serif; font-size:13px; border-bottom:1px solid rgba(255,255,255,0.03); transition:background 0.15s; text-decoration:none; color:#C8D4CC; }
@@ -112,8 +175,8 @@
 .search-result-item:hover { background:rgba(255,255,255,0.04); }
 .sr-unit-badge { font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; padding:2px 8px; border-radius:4px; white-space:nowrap; flex-shrink:0; }
 .sr-name { flex:1; }
-.sr-subhub { font-size:11px; color:#5A6B60; margin-left:auto; }
-.search-no-results { padding:16px; text-align:center; color:#5A6B60; font-family:'Inter',sans-serif; font-size:13px; }
+.sr-subhub { font-size:11px; color:#93A69A; margin-left:auto; }
+.search-no-results { padding:16px; text-align:center; color:#93A69A; font-family:'Inter',sans-serif; font-size:13px; }
 .rocket3d-wrap { position: relative; height: 520vh; }
 .rocket3d-sticky { position: sticky; top: 0; height: 100vh; overflow: hidden; background: #080C0A; }
 .rocket3d-canvas-host { position: absolute; inset: 0; }
@@ -131,7 +194,22 @@
   .rocket3d-wrap { height: 380vh; }
   .rocket3d-mobile-fade { display: block; background: linear-gradient(180deg, rgba(8,12,10,0.1) 0%, rgba(8,12,10,0.6) 55%, rgba(8,12,10,0.94) 100%); }
 }
-  </style>
+  /* Plano 3D: papel cuadriculado, medidas opcionales y texto abajo en el celular */
+.rocket3d-sticky::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(148,178,196,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(148,178,196,.055) 1px, transparent 1px);
+  background-size: 44px 44px; -webkit-mask-image: radial-gradient(circle at 68% 50%, #000 10%, transparent 62%); mask-image: radial-gradient(circle at 68% 50%, #000 10%, transparent 62%); }
+.rocket3d-sticky { cursor: grab; }
+.rocket3d-sticky:active { cursor: grabbing; }
+.plano-cota { position: absolute; left: 0; top: 0; padding: 3px 8px; background: #080C0A; color: #E8EFE9; border: 1px solid rgba(232,239,233,.35); font: 600 12px/1.2 'Inter', sans-serif; white-space: nowrap; pointer-events: none; }
+.plano-medidas { position: absolute; z-index: 4; right: 24px; bottom: 28px; padding: 10px 16px; background: rgba(8,12,10,.8); color: #C8D4CC; border: 1px solid rgba(255,255,255,.2); font: 600 12px/1.2 'Inter', sans-serif; cursor: pointer; }
+.plano-medidas:hover, .plano-medidas[aria-pressed="true"] { color: #fff; border-color: rgba(255,255,255,.5); }
+@media (min-width: 768px) and (max-width: 1100px) { .rocket3d-text-inner { width: 35vw; min-height: 340px; } }
+@media (max-width: 767px) {
+  .rocket3d-text-col { align-items: flex-end; padding-bottom: 84px; }
+  .rocket3d-text-inner { min-height: 250px; }
+  .rocket3d-sticky::before { -webkit-mask-image: radial-gradient(circle at 50% 34%, #000 10%, transparent 70%); mask-image: radial-gradient(circle at 50% 34%, #000 10%, transparent 70%); }
+}
+</style>
   <link rel="stylesheet" href="../../../assets/backgrounds/backgrounds.css">
   <link rel="stylesheet" href="../../../assets/rocket-pages.css">
 </head>
@@ -221,6 +299,7 @@
         <canvas id="falcon9-canvas"></canvas>
       </div>
       <div class="rocket3d-mobile-fade"></div>
+      <button type="button" class="plano-medidas" data-plano-medidas aria-pressed="false">Ver medidas</button>
 
       <div data-falcon9-fallback class="rocket3d-fallback">
         <img src="../../../assets/fisica/sistema-solar/falcon-9-hero.png" alt="Cohete Falcon 9 en la plataforma de lanzamiento" class="w-full h-full object-cover opacity-40">
@@ -234,37 +313,37 @@
           </div>
 
           <div class="rocket3d-step active" data-step-index="0">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-natura-silverDark">01 / 06 · Carga útil</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-natura-silverDark">01 / 06 · Carga útil</span>
             <h3 class="font-heading text-2xl md:text-3xl font-bold text-white mt-2 mb-3">Cofia <span class="text-natura-energy">(Fairing)</span></h3>
             <p class="text-sm md:text-base text-natura-silver leading-relaxed">En la punta del cohete, una cápsula de dos piezas protege al satélite o la nave durante el ascenso por la atmósfera. Se desprende apenas el Falcon 9 sale del aire denso.</p>
           </div>
 
           <div class="rocket3d-step" data-step-index="1">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-natura-silverDark">02 / 06 · Motor Merlin Vacuum</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-natura-silverDark">02 / 06 · Motor Merlin Vacuum</span>
             <h3 class="font-heading text-2xl md:text-3xl font-bold text-white mt-2 mb-3">Segunda <span class="text-natura-energy">etapa</span></h3>
             <p class="text-sm md:text-base text-natura-silver leading-relaxed">Impulsada por un único motor Merlin 1D optimizado para el vacío. Enciende después de la separación y lleva la carga útil hasta la órbita final.</p>
           </div>
 
           <div class="rocket3d-step" data-step-index="2">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-natura-silverDark">03 / 06 · Conexión entre etapas</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-natura-silverDark">03 / 06 · Conexión entre etapas</span>
             <h3 class="font-heading text-2xl md:text-3xl font-bold text-white mt-2 mb-3">Inter<span class="text-natura-energy">etapa</span></h3>
             <p class="text-sm md:text-base text-natura-silver leading-relaxed">Una estructura rígida une la primera y la segunda etapa. Aloja los mecanismos que las separan con pequeños explosivos a los 2 minutos y 30 segundos de vuelo.</p>
           </div>
 
           <div class="rocket3d-step" data-step-index="3">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-natura-silverDark">04 / 06 · Tanques RP-1 / LOX + 9 Merlin</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-natura-silverDark">04 / 06 · Tanques RP-1 / LOX + 9 Merlin</span>
             <h3 class="font-heading text-2xl md:text-3xl font-bold text-white mt-2 mb-3">Primera <span class="text-natura-energy">etapa</span></h3>
             <p class="text-sm md:text-base text-natura-silver leading-relaxed">La parte más grande del cohete. Sus tanques almacenan queroseno (RP-1) y oxígeno líquido (LOX) que alimentan los nueve motores Merlin 1D durante el despegue.</p>
           </div>
 
           <div class="rocket3d-step" data-step-index="4">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-natura-silverDark">05 / 06 · Grid fins</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-natura-silverDark">05 / 06 · Grid fins</span>
             <h3 class="font-heading text-2xl md:text-3xl font-bold text-white mt-2 mb-3">Aletas de <span class="text-natura-energy">rejilla</span></h3>
             <p class="text-sm md:text-base text-natura-silver leading-relaxed">Cuatro aletas metálicas se despliegan durante la reentrada y maniobran la primera etapa como un planeador hipersónico, guiándola hacia el punto de aterrizaje.</p>
           </div>
 
           <div class="rocket3d-step" data-step-index="5">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-natura-silverDark">06 / 06 · Aterrizaje vertical</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-natura-silverDark">06 / 06 · Aterrizaje vertical</span>
             <h3 class="font-heading text-2xl md:text-3xl font-bold text-white mt-2 mb-3">Patas de <span class="text-natura-energy">aterrizaje</span></h3>
             <p class="text-sm md:text-base text-natura-silver leading-relaxed">Cerca del final del descenso, cuatro patas se despliegan desde el cuerpo del cohete. Absorben el impacto y permiten que la etapa se pose de pie, lista para volar de nuevo.</p>
           </div>
@@ -347,55 +426,55 @@
           <div class="stat-box bg-natura-gray rounded-2xl p-5">
             <div class="flex items-center gap-2 mb-2">
               <span class="iconify text-natura-energy" data-icon="lucide:ruler" data-width="18"></span>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-natura-silverDark">Altura</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-natura-silverDark">Altura</span>
             </div>
             <p class="font-heading font-bold text-2xl text-white">70 m</p>
-            <p class="text-xs text-natura-silverDark mt-1">Más alto que un rascacielos de 20 pisos</p>
+            <p class="text-sm text-natura-silverDark mt-1">Más alto que un rascacielos de 20 pisos</p>
           </div>
 
           <div class="stat-box bg-natura-gray rounded-2xl p-5">
             <div class="flex items-center gap-2 mb-2">
               <span class="iconify text-natura-energy" data-icon="lucide:weight" data-width="18"></span>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-natura-silverDark">Masa al despegue</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-natura-silverDark">Masa al despegue</span>
             </div>
             <p class="font-heading font-bold text-2xl text-white">549 t</p>
-            <p class="text-xs text-natura-silverDark mt-1">549.000 kg de cohete + combustible</p>
+            <p class="text-sm text-natura-silverDark mt-1">549.000 kg de cohete + combustible</p>
           </div>
 
           <div class="stat-box bg-natura-gray rounded-2xl p-5">
             <div class="flex items-center gap-2 mb-2">
               <span class="iconify text-natura-energy" data-icon="lucide:package" data-width="18"></span>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-natura-silverDark">Carga útil a órbita baja</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-natura-silverDark">Carga útil a órbita baja</span>
             </div>
             <p class="font-heading font-bold text-2xl text-white">~22,8 t</p>
-            <p class="text-xs text-natura-silverDark mt-1">Más de 22.000 kg a 400 km de altura</p>
+            <p class="text-sm text-natura-silverDark mt-1">Más de 22.000 kg a 400 km de altura</p>
           </div>
 
           <div class="stat-box bg-natura-gray rounded-2xl p-5">
             <div class="flex items-center gap-2 mb-2">
               <span class="iconify text-natura-energy" data-icon="lucide:flame" data-width="18"></span>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-natura-silverDark">Motores 1ª etapa</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-natura-silverDark">Motores 1ª etapa</span>
             </div>
             <p class="font-heading font-bold text-2xl text-white">9 × Merlin 1D</p>
-            <p class="text-xs text-natura-silverDark mt-1">Empuje total: 7.600 kN</p>
+            <p class="text-sm text-natura-silverDark mt-1">Empuje total: 7.600 kN</p>
           </div>
 
           <div class="stat-box bg-natura-gray rounded-2xl p-5">
             <div class="flex items-center gap-2 mb-2">
               <span class="iconify text-natura-energy" data-icon="lucide:flame" data-width="18"></span>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-natura-silverDark">Motor 2ª etapa</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-natura-silverDark">Motor 2ª etapa</span>
             </div>
             <p class="font-heading font-bold text-2xl text-white">1 × Merlin 1D Vacuum</p>
-            <p class="text-xs text-natura-silverDark mt-1">Optimizado para el vacío</p>
+            <p class="text-sm text-natura-silverDark mt-1">Optimizado para el vacío</p>
           </div>
 
           <div class="stat-box bg-natura-gray rounded-2xl p-5">
             <div class="flex items-center gap-2 mb-2">
               <span class="iconify text-natura-energy" data-icon="lucide:droplet" data-width="18"></span>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-natura-silverDark">Propulsante</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-natura-silverDark">Propulsante</span>
             </div>
             <p class="font-heading font-bold text-2xl text-white">Queroseno RP-1</p>
-            <p class="text-xs text-natura-silverDark mt-1">+ oxígeno líquido (LOX)</p>
+            <p class="text-sm text-natura-silverDark mt-1">+ oxígeno líquido (LOX)</p>
           </div>
         </div>
 
@@ -484,7 +563,7 @@
         <div class="space-y-4 mb-6">
           <div class="bg-natura-gray rounded-2xl p-6 content-card flex gap-5">
             <div class="flex-shrink-0">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-natura-energy bg-natura-energy/15 px-2.5 py-1 rounded-full">Paso 1</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#7DB0FF] bg-natura-energy/15 px-2.5 py-1 rounded-full">Paso 1</span>
             </div>
             <div>
               <h4 class="font-heading font-semibold text-white mb-1">Separación</h4>
@@ -494,7 +573,7 @@
 
           <div class="bg-natura-gray rounded-2xl p-6 content-card flex gap-5">
             <div class="flex-shrink-0">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-natura-energy bg-natura-energy/15 px-2.5 py-1 rounded-full">Paso 2</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#7DB0FF] bg-natura-energy/15 px-2.5 py-1 rounded-full">Paso 2</span>
             </div>
             <div>
               <h4 class="font-heading font-semibold text-white mb-1">"Boostback" (vuelta atrás)</h4>
@@ -504,7 +583,7 @@
 
           <div class="bg-natura-gray rounded-2xl p-6 content-card flex gap-5">
             <div class="flex-shrink-0">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-natura-energy bg-natura-energy/15 px-2.5 py-1 rounded-full">Paso 3</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#7DB0FF] bg-natura-energy/15 px-2.5 py-1 rounded-full">Paso 3</span>
             </div>
             <div>
               <h4 class="font-heading font-semibold text-white mb-1">Reentrada atmosférica</h4>
@@ -514,7 +593,7 @@
 
           <div class="bg-natura-gray rounded-2xl p-6 content-card flex gap-5">
             <div class="flex-shrink-0">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-natura-energy bg-natura-energy/15 px-2.5 py-1 rounded-full">Paso 4</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#7DB0FF] bg-natura-energy/15 px-2.5 py-1 rounded-full">Paso 4</span>
             </div>
             <div>
               <h4 class="font-heading font-semibold text-white mb-1">Aterrizaje</h4>
@@ -566,8 +645,8 @@
               Constelación de <strong class="text-white">miles de satélites</strong> que llevan internet a todo el planeta. El Falcon 9 lanza <strong class="text-natura-energy">60 satélites por misión</strong> y ya se transformó en su cliente más importante.
             </p>
             <div class="flex flex-wrap gap-2">
-              <span class="text-[9px] bg-natura-energy/10 text-natura-energy px-2 py-0.5 rounded-full">Internet</span>
-              <span class="text-[9px] bg-natura-energy/10 text-natura-energy px-2 py-0.5 rounded-full">Mega-constelación</span>
+              <span class="text-[11px] bg-natura-energy/10 text-[#7DB0FF] px-2 py-0.5 rounded-full">Internet</span>
+              <span class="text-[11px] bg-natura-energy/10 text-[#7DB0FF] px-2 py-0.5 rounded-full">Mega-constelación</span>
             </div>
           </div>
 

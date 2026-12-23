@@ -128,7 +128,7 @@
   }
   @media(max-width:560px){
     .tool span{ display:none }
-    .legend{ bottom:120px }
+    .legend{ left:12px; right:12px; bottom:10px; grid-template-columns:repeat(3,auto); justify-content:space-between; gap:5px 6px; font-size:9.5px }
     #hud{ bottom:120px }
   }
 </style>
@@ -182,7 +182,7 @@
   </button>
 </div>
 
-<script src="three-d-stage.js?v=20260811a"></script>
+<script src="three-d-stage.js?v=20261223b"></script>
 <script type="module">
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -216,7 +216,7 @@ function varTube(curve, radiusAt, tubular = 220, radial = 26) {
   for (let i = 0; i < tubular; i++) {
     for (let j = 0; j < radial; j++) {
       const a = i * ring + j, b = a + ring, c = b + 1, d = a + 1;
-      idx.push(a, b, d, b, c, d);
+      idx.push(a, d, b, b, d, c);   // antihorario visto de afuera: si no, se ve la pared de atrás
     }
   }
   // caps
@@ -227,7 +227,7 @@ function varTube(curve, radiusAt, tubular = 220, radial = 26) {
     pos.push(P.x, P.y, P.z); nor.push(T.x, T.y, T.z); uv.push(0.5, 0.5);
     for (let j = 0; j < radial; j++) {
       const a = i * ring + j, b = i * ring + j + 1;
-      k === 0 ? idx.push(center, a, b) : idx.push(center, b, a);
+      k === 0 ? idx.push(center, b, a) : idx.push(center, a, b);
     }
   });
   const g = new THREE.BufferGeometry();
@@ -418,12 +418,12 @@ const M = {
     micro: 4000, microScale: 0.8, rugae: 26, crypts: 700
   }),
   estomago: mat('estomago', 0xc07f74, 0.45, {
-    base: '#e8a894', blotch: '#f8ccb9', vessel: 'rgba(170,70,62,0.5)',
+    base: '#d98f7c', blotch: '#efb39f', vessel: 'rgba(170,70,62,0.5)',
     vesselCount: 22, arcades: 7, blotchCount: 520, grain: 0.09, repeat: [3, 1],
     micro: 9000, microScale: 1.1, rugae: 30, crypts: 2600
   }, { color: 0xf0b5a2 }),
   delgado: mat('intestino_delgado', 0xd0897a, 0.48, {
-    base: '#d1836f', blotch: '#f2ad97', vessel: 'rgba(148,40,38,0.65)',
+    base: '#c26a5c', blotch: '#dc8d7c', vessel: 'rgba(148,40,38,0.65)',
     vesselCount: 22, arcades: 14, blotchCount: 380, grain: 0.11, repeat: [26, 1],
     micro: 14000, microScale: 0.7, rugae: 34, crypts: 1800
   }),
@@ -433,7 +433,7 @@ const M = {
     micro: 6000, microScale: 1.4, crypts: 3000
   }, { color: 0xc09a6e }),
   higado: mat('higado', 0x7d3630, 0.42, {
-    base: '#8b382c', blotch: '#b85744', vessel: 'rgba(60,18,18,0.7)',
+    base: '#74281f', blotch: '#93392c', vessel: 'rgba(60,18,18,0.7)',
     vesselCount: 16, blotchCount: 560, lobules: 900, grain: 0.10, repeat: [2, 2],
     micro: 7000, microScale: 0.6
   }),
@@ -465,6 +465,10 @@ const M = {
     base: '#dcbca4', blotch: '#f2dcc8', vessel: 'rgba(160,90,70,0.45)',
     vesselCount: 8, blotchCount: 500, lobules: 420, grain: 0.11, repeat: [2, 2], micro: 5000
   }),
+  mesenterio: mat('mesenterio', 0xc98a72, 0.6, {
+    base: '#b5705c', blotch: '#d9a27f', vessel: 'rgba(132,30,34,0.8)',
+    vesselCount: 26, blotchCount: 420, grain: 0.09, repeat: [2, 1], micro: 3000
+  }, { clearcoat: 0.15 }),
   grasa: mat('grasa', 0xd8bd85, 0.6, {
     base: '#cbae7d', blotch: '#e6d2a4', vessel: 'rgba(150,104,54,0.45)',
     vesselCount: 6, blotchCount: 320, lobules: 300, grain: 0.09, repeat: [1, 1]
@@ -583,20 +587,22 @@ const cDuo = curveOf(duo);
 const mDuo = add('duodeno', varTube(cDuo, t => 0.0165 + 0.0018 * Math.sin(t * 30), 160, 26), M.delgado);
 
 const pts = [V(-0.004, 0.160, -0.018), V(-0.010, 0.150, 0.005)];
-const rows = 6, top = 0.132, bot = -0.070;
+/* Asas empaquetadas: cada fila avanza en hélice (sube-adelante-baja-atrás), así
+   una se apoya en la otra y no quedan huecos como en una soga floja. */
+const rows = 6, top = 0.136, bot = -0.074;
 for (let r = 0; r < rows; r++) {
   const y0 = top + (bot - top) * r / (rows - 1);
   const dir = r % 2 === 0 ? 1 : -1;
   const a = 0.104 * (1 - 0.07 * r);
-  const n = 16;
+  const n = 30;
   for (let k = 0; k <= n; k++) {
     const u = k / n;
     const w = Math.sin(u * 12.9898 + r * 78.233) * 43758.5453;
     const j = w - Math.floor(w) - 0.5;
     pts.push(V(
-      dir * (-a + 2 * a * u) + 0.010 * j,
-      y0 + 0.017 * Math.sin(u * Math.PI * 4 + r * 1.7) + 0.008 * j,
-      0.026 + 0.040 * Math.sin(u * Math.PI * 2.3 + r * 2.1) + 0.012 * j
+      dir * (-a + 2 * a * u) + 0.013 * Math.sin(u * Math.PI * 12 + r) + 0.004 * j,
+      y0 + 0.021 * Math.sin(u * Math.PI * 6 + r * 1.7) + 0.003 * j,
+      0.030 + 0.014 * Math.sin(u * Math.PI) + 0.019 * Math.cos(u * Math.PI * 6 + r * 1.7) + 0.003 * j
     ));
   }
   if (r < rows - 1) {
@@ -607,7 +613,7 @@ for (let r = 0; r < rows; r++) {
 pts.push(V(0.086, -0.088, 0.010), V(0.104, -0.100, 0.000));
 const cDel = curveOf(pts, 0.5);
 const mDel = add('intestino_delgado', varTube(cDel,
-  t => 0.0165 + 0.0020 * Math.sin(t * 210), 1400, 22), M.delgado);
+  t => 0.0172 + 0.0011 * Math.sin(t * 420), 2000, 22), M.delgado);
 
 /* ── intestino grueso: ciego → ascendente → transverso → descendente → sigmoide ─ */
 const colon = curveOf([
@@ -622,17 +628,32 @@ const mCol = add('intestino_grueso', varTube(colon, t => {
   const taper = t < 0.06 ? 0.006 * (0.06 - t) / 0.06 : 0;
   const shrink = t > 0.72 ? 0.008 * (t - 0.72) / 0.28 : 0;
   // las haustras marcadas son lo que distingue de lejos el grueso del delgado
-  return 0.030 + taper - shrink + 0.0060 * Math.sin(t * 150);
+  const h = Math.abs(Math.sin(t * 82));
+  return 0.0265 + taper - shrink + 0.0085 * Math.pow(h, 0.55);
 }, 900, 30), M.grueso);
 
 const cRec = curveOf([
   V(0.002, -0.192, -0.012), V(0.000, -0.230, -0.004), V(0.000, -0.272, 0.004)
 ]);
-const mRec = add('recto', varTube(cRec, t => 0.026 - 0.010 * t * t, 90, 26), M.grueso);
+const mRec = add('recto', varTube(cRec, t => 0.021 + 0.008 * Math.sin(Math.min(1, t * 1.35) * Math.PI) - 0.010 * t * t * t, 90, 26), M.grueso);
 
 add('apendice', varTube(curveOf([
-  V(0.104, -0.158, 0.004), V(0.086, -0.190, 0.014), V(0.062, -0.206, 0.026)
+  V(0.108, -0.142, 0.002), V(0.090, -0.186, 0.014), V(0.062, -0.206, 0.026)
 ]), () => 0.0065, 60, 16), M.grueso);
+
+/* mesenterio: el pliegue que sostiene las asas y les lleva los vasos. Va por
+   detrás del delgado y evita que se vea el vacío entre asa y asa. */
+{
+  const g = new THREE.SphereGeometry(1, 48, 32);
+  const p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const f = 0.0035 * Math.sin(v.x * 9 + v.y * 4) * Math.cos(v.y * 8);
+    p.setXYZ(i, v.x * 0.106, 0.028 + v.y * 0.128, 0.004 + v.z * 0.011 + f);
+  }
+  g.computeVertexNormals();
+  add('mesenterio', g, M.mesenterio);
+}
 
 /* apéndices epiploicos: los colgajos de grasa que cuelgan del colon.
    Detalle chico, pero junto con las tenias y las haustras es lo que
@@ -645,7 +666,7 @@ add('apendice', varTube(curveOf([
     const T = colon.getTangentAt(t).normalize();
     n1.crossVectors(T, up).normalize();
     n2.crossVectors(T, n1).normalize();
-    const a = rnd() * 6.2832, r = 0.028;
+    const a = rnd() * 6.2832, r = 0.034;
     const tag = new THREE.Mesh(new THREE.SphereGeometry(0.0034 + rnd() * 0.0022, 14, 10), M.grasa);
     tag.name = 'apendices_epiploicos';
     tag.scale.set(1, 1.6 + rnd(), 0.75);
@@ -662,9 +683,9 @@ add('apendice', varTube(curveOf([
   const v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
-    v.set(v.x * 0.150, v.y * 0.082, v.z * 0.098);
+    v.set(v.x * 0.140, v.y * 0.094, v.z * 0.092);
     const leftT = Math.min(1, Math.max(0, (-v.x + 0.02) / 0.14));
-    v.y *= 1 - 0.52 * leftT * leftT;
+    v.y *= 1 - 0.50 * leftT;
     v.z *= 1 - 0.30 * leftT;
     if (v.y < -0.012) v.y = -0.012 + (v.y + 0.012) * 0.34;
     v.z -= 0.055 * Math.max(0, v.y / 0.082) * Math.max(0, v.y / 0.082);
@@ -676,8 +697,8 @@ add('apendice', varTube(curveOf([
   }
   g.computeVertexNormals();
   const liver = add('higado', g, M.higado);
-  liver.position.set(0.048, 0.322, 0.020);
-  liver.rotation.set(0.10, 0.05, -0.07);
+  liver.position.set(0.052, 0.312, 0.022);
+  liver.rotation.set(0.10, 0.05, -0.20);
 }
 
 /* ── vesícula biliar ───────────────────────────────────── */
@@ -947,8 +968,11 @@ document.getElementById('vel')?.addEventListener('click', (e) => {
 const S = 6;
 const box = modelBox();
 const c = box.getCenter(new THREE.Vector3());
-root.scale.setScalar(S);
-root.position.set(-c.x * S, -box.min.y * S, -c.z * S);
+/* El modelo está construido con el hígado en +x, pero mirándolo de frente eso es
+   la IZQUIERDA del paciente. Se espeja en x: hígado, vesícula, ciego y apéndice
+   quedan a su derecha; estómago y colon descendente, a su izquierda. */
+root.scale.set(-S, S, S);
+root.position.set(c.x * S, -box.min.y * S, -c.z * S);
 
 stage.setObject(root);
 
@@ -957,7 +981,14 @@ if (stage._renderer && stage._scene) {
   const pmrem = new THREE.PMREMGenerator(stage._renderer);
   stage._scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   stage._scene.background = new THREE.Color(0x12161c);
-  stage._renderer.toneMappingExposure = 1.05;
+  stage._renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  stage._renderer.toneMappingExposure = 0.95;
+  // luz principal arriba a la izquierda y contraluz frío: da volumen sin quemar
+  stage._key.position.set(-4, 7, 6); stage._key.intensity = 1.7;
+  stage._scene.children.forEach(o => { if (o.isHemisphereLight) o.intensity = 0.45; });
+  const contra = new THREE.DirectionalLight(0x9fc4ff, 1.3);
+  contra.position.set(3, 4, -6);
+  stage._scene.add(contra);
 }
 
 /* ── nombres de los órganos: tocar una parte y saber qué es ── */
@@ -975,6 +1006,7 @@ const INFO = {
   intestino_grueso: ['Intestino grueso', 'Ciego y colon · reabsorbe agua y sales'],
   apendices_epiploicos: ['Apéndices epiploicos', 'Colgajos de grasa propios del intestino grueso'],
   apendice: ['Apéndice', 'Pequeño saco del ciego'],
+  mesenterio: ['Mesenterio', 'Sostiene el intestino delgado y le lleva los vasos'],
   recto: ['Recto', 'Almacena la materia fecal'],
   higado: ['Hígado', 'Fabrica la bilis · el órgano interno más grande'],
   vesicula_biliar: ['Vesícula biliar', 'Almacena la bilis y la vuelca en el duodeno'],
@@ -1023,6 +1055,7 @@ const setOn = (btn, on) => { btn.classList.toggle('on', on); btn.setAttribute('a
 btnTravel.onclick = () => {
   travel = !travel;
   setOn(btnTravel, travel);
+  verPorDentro(travel);                        // el bolo va por adentro: hay que poder verlo
   bolo.visible = travel;
   hudEl.classList.toggle('on', travel);
   legendEl.classList.toggle('hide', travel);   // la ficha ocupa el mismo lugar
@@ -1033,8 +1066,9 @@ btnTravel.onclick = () => {
 const skinMats = [M.esofago, M.estomago, M.delgado, M.grueso, M.higado, M.vesicula,
                   M.pancreas, M.mucosa, M.lengua, M.salival, M.grasa];
 let inside = false;
-btnInside.onclick = () => {
-  inside = !inside;
+btnInside.onclick = () => verPorDentro(!inside);
+function verPorDentro(on) {
+  inside = on;
   setOn(btnInside, inside);
   // los materiales de los tramos animados son clones, así que hay que
   // recorrer las mallas y no la tabla M
@@ -1044,12 +1078,13 @@ btnInside.onclick = () => {
     for (const m of mats) {
       if (m === M.esmalte) continue;           // los dientes quedan opacos
       m.transparent = inside;
-      m.opacity = inside ? 0.22 : 1;
+      m.opacity = inside ? 0.34 : 1;
       m.depthWrite = !inside;
+      m.needsUpdate = true;
     }
     o.castShadow = !inside;
   });
-};
+}
 
 const anexos = ['higado', 'vesicula_biliar', 'pancreas'];
 let showGlands = true;

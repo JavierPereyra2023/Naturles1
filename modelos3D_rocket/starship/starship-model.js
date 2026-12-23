@@ -1,11 +1,69 @@
 import * as THREE from 'three';
 
+/** Acero inoxidable: anillos soldados cada 1,8 m y un leve abollado de chapa. */
+function steelMaps(meters) {
+  const c = document.createElement('canvas'), b = document.createElement('canvas');
+  c.width = b.width = 512; c.height = b.height = 2048;
+  const g = c.getContext('2d'), h = b.getContext('2d');
+  g.fillStyle = '#e9ebee'; g.fillRect(0, 0, 512, 2048);
+  h.fillStyle = '#808080'; h.fillRect(0, 0, 512, 2048);
+  let s = 11; const rnd = () => ((s = (s * 48271) % 2147483647) / 2147483647);
+  const rings = Math.round(meters / 1.83), step = 2048 / rings;
+  for (let i = 0; i < rings; i++) {
+    const v = 206 + rnd() * 44 | 0;                       // cada chapa refleja distinto
+    g.fillStyle = `rgba(${v},${v + 2},${v + 5},.55)`; g.fillRect(0, i * step, 512, step);
+    g.fillStyle = 'rgba(70,78,88,.55)'; g.fillRect(0, i * step, 512, 2);
+    h.fillStyle = '#5a5a5a'; h.fillRect(0, i * step, 512, 3);
+    h.fillStyle = '#a4a4a4'; h.fillRect(0, i * step + 3, 512, 2);
+    const x = rnd() * 512;                                // costura vertical alternada
+    g.fillStyle = 'rgba(80,88,98,.4)'; g.fillRect(x, i * step, 1.5, step);
+  }
+  for (let i = 0; i < 260; i++) {
+    const x = rnd() * 512, y = rnd() * 2048, r = 14 + rnd() * 46;
+    const q = h.createRadialGradient(x, y, 0, x, y, r), l = rnd() > 0.5 ? 255 : 0;
+    q.addColorStop(0, `rgba(${l},${l},${l},.09)`); q.addColorStop(1, `rgba(${l},${l},${l},0)`);
+    h.fillStyle = q; h.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  const map = new THREE.CanvasTexture(c), bumpMap = new THREE.CanvasTexture(b);
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = bumpMap.anisotropy = 8;
+  return { map, bumpMap };
+}
+
+/** Losetas hexagonales del escudo térmico (repetibles). */
+function tileMaps(rx, ry) {
+  const c = document.createElement('canvas'), W = 420, H = Math.round(W / Math.sqrt(3));
+  c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.fillStyle = '#3a3d44'; g.fillRect(0, 0, W, H);
+  let s = 5; const rnd = () => ((s = (s * 48271) % 2147483647) / 2147483647);
+  const cols = 6, rows = 2, w = W / cols, hh = H / rows, r = w * 2 / 3;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    const tone = 24 + rnd() * 18 | 0, x = i * w, y = (j + (i % 2 ? 0.5 : 0)) * hh;
+    for (const [dx, dy] of [[0, 0], [W, 0], [0, H], [0, -H], [W, H]]) {
+      g.beginPath();
+      for (let k = 0; k < 6; k++) g.lineTo(x + dx + Math.cos(k * Math.PI / 3) * r * 0.93, y + dy + Math.sin(k * Math.PI / 3) * r * 0.93);
+      g.closePath(); g.fillStyle = `rgb(${tone},${tone + 1},${tone + 4})`; g.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry); t.anisotropy = 8;
+  return t;
+}
+
+const steelOf = (name, meters) => new THREE.MeshStandardMaterial({
+  name, color: 0xdfe3e8, roughness: 0.3, metalness: 0.88, bumpScale: 1.4, side: THREE.DoubleSide, ...steelMaps(meters)
+});
 const M = {
-  steel: new THREE.MeshStandardMaterial({ name: 'steel', color: 0xd7dbe0, roughness: 0.32, metalness: 0.38 }),
-  steel_dark: new THREE.MeshStandardMaterial({ name: 'steel_dark', color: 0x9199a1, roughness: 0.42, metalness: 0.35 }),
-  tile_black: new THREE.MeshStandardMaterial({ name: 'tile_black', color: 0x1a1c20, roughness: 0.85, metalness: 0.05 }),
-  engine_black: new THREE.MeshStandardMaterial({ name: 'engine_black', color: 0x26282c, roughness: 0.5, metalness: 0.3 }),
-  plumbing: new THREE.MeshStandardMaterial({ name: 'plumbing', color: 0x3a3d42, roughness: 0.45, metalness: 0.4 }),
+  steel: new THREE.MeshStandardMaterial({ name: 'steel', color: 0xd9dde2, roughness: 0.3, metalness: 0.88, side: THREE.DoubleSide }),
+  steel_booster: steelOf('steel_booster', 65),
+  steel_ship: steelOf('steel_ship', 30),
+  steel_dark: new THREE.MeshStandardMaterial({ name: 'steel_dark', color: 0x99a0a8, roughness: 0.42, metalness: 0.8, side: THREE.DoubleSide }),
+  tile_black: new THREE.MeshStandardMaterial({ name: 'tile_black', color: 0x24262b, roughness: 0.7, metalness: 0.05, side: THREE.DoubleSide }),
+  tile_hull: new THREE.MeshStandardMaterial({ name: 'tile_hull', color: 0xffffff, roughness: 0.92, metalness: 0, envMapIntensity: 0.45, side: THREE.DoubleSide, map: tileMaps(6, 26) }),
+  tile_nose: new THREE.MeshStandardMaterial({ name: 'tile_nose', color: 0xffffff, roughness: 0.92, metalness: 0, envMapIntensity: 0.45, side: THREE.DoubleSide, map: tileMaps(6, 19) }),
+  engine_black: new THREE.MeshStandardMaterial({ name: 'engine_black', color: 0x6d7178, roughness: 0.36, metalness: 0.82, side: THREE.DoubleSide }),
+  plumbing: new THREE.MeshStandardMaterial({ name: 'plumbing', color: 0x575b62, roughness: 0.42, metalness: 0.75 }),
+  void_black: new THREE.MeshStandardMaterial({ name: 'void_black', color: 0x0b0c0e, roughness: 0.95, metalness: 0, side: THREE.DoubleSide }),
 };
 
 const R = 4.5;           // hull radius (9 m diameter)
@@ -74,26 +132,48 @@ function raceway(name, angle, y0, y1, width = 0.55, depth = 0.35) {
   return m;
 }
 
-/** Aero flap: plate thin in the vertical axis, spanning radially outward. */
-function flap(name, span, chord, thick, angle, y, tilt) {
+/** Aleta rejilla calada; la rejilla se abre en vertical, por donde pasa el aire. */
+function gridFinGeo(L, W, T, cell, bar) {
+  const x0 = 0.8, sh = new THREE.Shape();
+  sh.moveTo(x0, -W / 2); sh.lineTo(L * 0.8, -W / 2); sh.lineTo(L, -W * 0.27);
+  sh.lineTo(L, W * 0.27); sh.lineTo(L * 0.8, W / 2); sh.lineTo(x0, W / 2); sh.closePath();
+  const h = (cell - bar) / 2, inside = (x, y) => {
+    if (x < x0 + 0.12 || x > L - 0.12 || Math.abs(y) > W / 2 - 0.12) return false;
+    return x <= L * 0.8 || Math.abs(y) < W / 2 - (x - L * 0.8) / (L * 0.2) * W * 0.23 - 0.12;
+  };
+  for (let i = 0; i < 40; i++) for (let j = -20; j <= 20; j++) {
+    const cx = x0 + i * cell / 2, cy = (j + (i % 2 ? 0.5 : 0)) * cell;
+    if (![[h, 0], [-h, 0], [0, h], [0, -h]].every(([a, b]) => inside(cx + a, cy + b))) continue;
+    const p = new THREE.Path();
+    p.moveTo(cx + h, cy); p.lineTo(cx, cy + h); p.lineTo(cx - h, cy); p.lineTo(cx, cy - h); p.closePath();
+    sh.holes.push(p);
+  }
+  const g = new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false });
+  g.translate(0, 0, -T / 2); g.rotateX(-Math.PI / 2);
+  return g;
+}
+
+/** Aleta aerodinámica: placa VERTICAL, paralela al eje de la nave y abisagrada al
+ *  borde del escudo. outline va en (hacia afuera, altura). La cara que mira al
+ *  escudo (-z) lleva losetas y la otra es de acero. */
+function flap(name, outline, thick, angle, y) {
   const g = new THREE.Group();
   g.name = name;
-  const blade = mesh(name + '_panel', new THREE.BoxGeometry(span, thick, chord), M.steel);
-  blade.position.x = span / 2;
-  g.add(blade);
-  const tip = mesh(name + '_tip', new THREE.BoxGeometry(0.3, thick * 1.2, chord * 0.98), M.steel_dark);
-  tip.position.x = span - 0.1;
-  g.add(tip);
-  const edge = mesh(name + '_leading_edge', new THREE.BoxGeometry(span * 0.98, thick * 1.15, chord * 0.1), M.steel_dark);
-  edge.position.set(span / 2, 0, chord / 2 - chord * 0.05);
-  g.add(edge);
-  const hinge = mesh(name + '_hinge', new THREE.CylinderGeometry(thick * 1.5, thick * 1.5, chord * 0.9, 18), M.steel_dark);
-  hinge.rotation.x = Math.PI / 2;
-  hinge.position.x = 0.5;
+  const sh = new THREE.Shape(outline.map(([a, b]) => new THREE.Vector2(a, b)));
+  const plate = (t, z, mat, suffix) => {
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.06, bevelSegments: 2 });
+    geo.translate(0, 0, z);
+    g.add(mesh(name + suffix, geo, mat));
+  };
+  const s = Math.cos(angle) < 0 ? 1 : -1;               // de qué lado de la placa queda el escudo
+  plate(thick * 0.45, s > 0 ? 0.05 : -thick * 0.45 - 0.05, M.tile_black, '_tiles');
+  plate(thick * 0.45, s > 0 ? -thick * 0.45 - 0.05 : 0.05, M.steel, '_panel');
+  const y0 = outline[0][1], y1 = outline[outline.length - 1][1];
+  const hinge = mesh(name + '_hinge', new THREE.CapsuleGeometry(0.42, y1 - y0 - 0.6, 8, 20), M.steel_dark);
+  hinge.position.set(0.2, (y0 + y1) / 2, 0);
   g.add(hinge);
-  g.position.set(Math.cos(angle) * (R - 0.15), y, Math.sin(angle) * (R - 0.15));
+  g.position.set(Math.cos(angle) * R, y, Math.sin(angle) * R);
   g.rotation.y = -angle;
-  g.rotateZ(tilt);
   return g;
 }
 
@@ -107,7 +187,7 @@ export function buildStarship() {
   stack.add(booster);
 
   const skirtH = 4.2;
-  const skirtBase = 2.2;   // bells reach below the skirt, as on the real booster
+  const skirtBase = 0.9;   // bells reach below the skirt, as on the real booster
   booster.add((() => {
     const m = mesh('booster_engine_skirt', new THREE.CylinderGeometry(R, R * 0.985, skirtH, 64, 1, true), M.steel_dark);
     m.position.y = skirtBase + skirtH / 2;
@@ -115,7 +195,7 @@ export function buildStarship() {
     return m;
   })());
   booster.add((() => {
-    const m = mesh('booster_barrel', new THREE.CylinderGeometry(R, R, BOOSTER_TOP - skirtH - skirtBase, 64, 1, true), M.steel);
+    const m = mesh('booster_barrel', new THREE.CylinderGeometry(R, R, BOOSTER_TOP - skirtH - skirtBase, 96, 1, true), M.steel_booster);
     m.position.y = skirtBase + skirtH + (BOOSTER_TOP - skirtH - skirtBase) / 2;
     m.material.side = THREE.DoubleSide;
     return m;
@@ -130,13 +210,14 @@ export function buildStarship() {
   const engines = new THREE.Group();
   engines.name = 'booster_raptors';
   booster.add(engines);
-  const engLen = 4.2, engR = 1.2, engTop = 4.6;
+  // tobera de 1,3 m de diámetro: es lo que permite que entren 33 sin tocarse
+  const engLen = 2.0, engR = 0.6, engTop = 2.0;
   let n = 0;
   const place = (count, radius) =>
     ring(count, radius, engTop, () => raptor('raptor_' + (++n), engR, engLen, false)).forEach((e) => engines.add(e));
-  place(3, 1.35);
-  place(10, 2.6);
-  place(20, 3.85);
+  place(3, 0.85);
+  place(10, 2.3);
+  place(20, 3.83);
 
   // hull detail: raceways + downcomer fairing
   booster.add(raceway('booster_raceway_a', 0.35, skirtH, BOOSTER_TOP - 1.5));
@@ -150,6 +231,7 @@ export function buildStarship() {
   })());
 
   // 4 grid fins near the top
+  const finGeo = gridFinGeo(6.0, 4.0, 0.55, 0.78, 0.17);
   const fins = new THREE.Group();
   fins.name = 'grid_fins';
   booster.add(fins);
@@ -157,22 +239,11 @@ export function buildStarship() {
     const a = (i / 4) * Math.PI * 2 + 0.4;
     const f = new THREE.Group();
     f.name = 'grid_fin_' + (i + 1);
-    const frame = mesh('grid_fin_frame_' + (i + 1), new THREE.BoxGeometry(5.2, 0.7, 3.6), M.steel_dark);
-    f.add(frame);
-    for (let j = 0; j < 5; j++) {
-      const b = mesh('grid_fin_lattice_' + (i + 1) + '_' + j, new THREE.BoxGeometry(4.4, 0.75, 0.12), M.steel_dark);
-      b.position.z = -1.2 + j * 0.6;
-      f.add(b);
-    }
-    for (let j = 0; j < 7; j++) {
-      const b = mesh('grid_fin_rib_' + (i + 1) + '_' + j, new THREE.BoxGeometry(0.12, 0.75, 2.9), M.steel_dark);
-      b.position.x = -1.9 + j * 0.63;
-      f.add(b);
-    }
-    const root = mesh('grid_fin_root_' + (i + 1), new THREE.BoxGeometry(1.1, 1.4, 1.4), M.steel_dark);
-    root.position.x = -2.6;
+    f.add(mesh('grid_fin_lattice_' + (i + 1), finGeo, M.steel));
+    const root = mesh('grid_fin_root_' + (i + 1), new THREE.CylinderGeometry(0.42, 0.55, 1.5, 20), M.steel_dark);
+    root.rotation.z = Math.PI / 2; root.position.x = 0.35;
     f.add(root);
-    f.position.set(Math.cos(a) * (R + 2.9), BOOSTER_TOP - 5.5, Math.sin(a) * (R + 2.4));
+    f.position.set(Math.cos(a) * R, BOOSTER_TOP - 5.5, Math.sin(a) * R);
     f.rotation.y = -a;
     fins.add(f);
   }
@@ -181,18 +252,20 @@ export function buildStarship() {
   const hot = new THREE.Group();
   hot.name = 'hot_stage_ring';
   booster.add(hot);
+  // interior oscuro y puntales a la vista: por los huecos escapa el gas de los
+  // motores de la nave, que se encienden antes de separarse
   hot.add((() => {
-    const m = mesh('hot_stage_shell', new THREE.CylinderGeometry(R * 1.02, R * 1.02, HOT_RING_TOP - BOOSTER_TOP, 64, 1, true), M.steel_dark);
-    m.position.y = BOOSTER_TOP + (HOT_RING_TOP - BOOSTER_TOP) / 2;
-    m.material.side = THREE.DoubleSide;
+    const m = mesh('hot_stage_core', new THREE.CylinderGeometry(R * 0.93, R * 0.93, HOT_RING_TOP - BOOSTER_TOP, 64, 1, true), M.void_black);
+    m.position.y = (BOOSTER_TOP + HOT_RING_TOP) / 2;
     return m;
   })());
-  ring(40, R * 1.02, HOT_RING_TOP - 0.5, (i) =>
-    mesh('hot_stage_vent_' + i, new THREE.BoxGeometry(0.42, 1.6, 0.5), M.steel_dark)
-  ).forEach((v, i) => {
-    v.rotation.y = -((i / 40) * Math.PI * 2);
-    hot.add(v);
-  });
+  for (const y of [BOOSTER_TOP + 0.15, HOT_RING_TOP - 0.15]) {
+    const m = mesh('hot_stage_hoop', new THREE.CylinderGeometry(R * 1.015, R * 1.015, 0.34, 96), M.steel_dark);
+    m.position.y = y; hot.add(m);
+  }
+  ring(36, R * 0.985, (BOOSTER_TOP + HOT_RING_TOP) / 2, (i) =>
+    mesh('hot_stage_strut_' + i, new THREE.BoxGeometry(0.3, HOT_RING_TOP - BOOSTER_TOP, 0.26), M.steel)
+  ).forEach((v, i) => { v.rotation.y = -((i / 36) * Math.PI * 2); hot.add(v); });
 
   /* ---------- Starship upper stage ---------- */
   const ship = new THREE.Group();
@@ -201,7 +274,7 @@ export function buildStarship() {
 
   const shipBase = HOT_RING_TOP;
   ship.add((() => {
-    const m = mesh('ship_barrel', new THREE.CylinderGeometry(R, R, SHIP_BARREL_TOP - shipBase, 64, 1, true), M.steel);
+    const m = mesh('ship_barrel', new THREE.CylinderGeometry(R, R, SHIP_BARREL_TOP - shipBase, 96, 1, true), M.steel_ship);
     m.position.y = shipBase + (SHIP_BARREL_TOP - shipBase) / 2;
     m.material.side = THREE.DoubleSide;
     return m;
@@ -218,25 +291,27 @@ export function buildStarship() {
   }
   ship.add(mesh('ship_nose_cone', new THREE.LatheGeometry(nosePts, 64), M.steel));
 
-  // windward heat-shield tiles (dark half shell on hull + nose)
+  // windward heat-shield tiles (media cáscara oscura: la cara que recibe el calor del reingreso)
   ship.add((() => {
-    const m = mesh('heat_shield_tiles_hull', new THREE.CylinderGeometry(R + 0.06, R + 0.06, SHIP_BARREL_TOP - shipBase - 0.4, 64, 1, true, Math.PI * 0.58, Math.PI * 0.84), M.tile_black);
+    const m = mesh('heat_shield_tiles_hull', new THREE.CylinderGeometry(R + 0.06, R + 0.06, SHIP_BARREL_TOP - shipBase - 0.4, 64, 1, true, Math.PI * 0.5, Math.PI), M.tile_hull);
     m.position.y = shipBase + (SHIP_BARREL_TOP - shipBase) / 2;
     m.material.side = THREE.DoubleSide;
     return m;
   })());
   ship.add((() => {
     const pts = nosePts.map((p) => new THREE.Vector2(p.x * 1.012 + 0.02, p.y));
-    const m = mesh('heat_shield_tiles_nose', new THREE.LatheGeometry(pts, 64, Math.PI * 0.58, Math.PI * 0.84), M.tile_black);
+    const m = mesh('heat_shield_tiles_nose', new THREE.LatheGeometry(pts, 64, Math.PI * 0.5, Math.PI), M.tile_nose);
     m.material.side = THREE.DoubleSide;
     return m;
   })());
 
-  // aft flaps (large, low) and forward flaps (small, at nose base)
-  ship.add(flap('aft_flap_port', 7.2, 6.6, 0.5, -Math.PI * 0.3, shipBase + 8.5, -0.34));
-  ship.add(flap('aft_flap_starboard', 7.2, 6.6, 0.5, Math.PI * 0.3, shipBase + 8.5, -0.34));
-  ship.add(flap('forward_flap_port', 5.6, 5.2, 0.42, -Math.PI * 0.32, SHIP_BARREL_TOP - 0.6, 0.28));
-  ship.add(flap('forward_flap_starboard', 5.6, 5.2, 0.42, Math.PI * 0.32, SHIP_BARREL_TOP - 0.6, 0.28));
+  // dos pares de aletas: grandes atrás, chicas junto a la nariz
+  const aft = [[0, 0], [4.4, 0.5], [4.4, 5.6], [2.2, 9.4], [0, 11.6]];
+  const fwd = [[0, 0], [2.7, 0.5], [2.9, 3.6], [1.7, 5.8], [0, 7.0]];
+  ship.add(flap('aft_flap_port', aft, 0.6, 0.04, shipBase + 1.2));
+  ship.add(flap('aft_flap_starboard', aft, 0.6, Math.PI - 0.04, shipBase + 1.2));
+  ship.add(flap('forward_flap_port', fwd, 0.5, 0.42, SHIP_BARREL_TOP - 3.6));
+  ship.add(flap('forward_flap_starboard', fwd, 0.5, Math.PI - 0.42, SHIP_BARREL_TOP - 3.6));
 
   // hull detail
   ship.add((() => {
@@ -253,9 +328,9 @@ export function buildStarship() {
   const shipEngines = new THREE.Group();
   shipEngines.name = 'ship_raptors';
   ship.add(shipEngines);
-  ring(3, 1.5, shipBase + 4.4, (i) => raptor('ship_raptor_sl_' + (i + 1), 1.1, 3.0, false), 0.5)
+  ring(3, 0.85, shipBase + 3.0, (i) => raptor('ship_raptor_sl_' + (i + 1), 0.6, 2.0, false), 0.5)
     .forEach((e) => shipEngines.add(e));
-  ring(3, 3.1, shipBase + 5.6, (i) => raptor('ship_raptor_vac_' + (i + 1), 1.9, 4.3, true), 0.5 + Math.PI / 3)
+  ring(3, 2.9, shipBase + 3.6, (i) => raptor('ship_raptor_vac_' + (i + 1), 1.15, 3.0, true), 0.5 + Math.PI / 3)
     .forEach((e) => shipEngines.add(e));
   ship.add((() => {
     const m = mesh('ship_aft_skirt', new THREE.CylinderGeometry(R * 0.99, R * 0.99, 1.4, 64, 1, true), M.steel_dark);
@@ -272,6 +347,7 @@ export function buildStarship() {
   const labelContext = labelCanvas.getContext('2d');
   labelContext.clearRect(0, 0, labelCanvas.width, labelCanvas.height);
   labelContext.translate(labelCanvas.width / 2, labelCanvas.height / 2);
+  labelContext.scale(1, 1.15);
   labelContext.rotate(Math.PI / 2);
   labelContext.fillStyle = '#05070a';
   labelContext.font = '700 116px "Inter", Arial, sans-serif';
@@ -284,21 +360,16 @@ export function buildStarship() {
   labelTexture.colorSpace = THREE.SRGBColorSpace;
   labelTexture.anisotropy = 8;
 
+  // curvado sobre el casco, no un cartel plano apoyado
   const wordmark = mesh(
     'starship_wordmark',
-    new THREE.PlaneGeometry(2.45, 15.5),
-    new THREE.MeshBasicMaterial({
-      name: 'starship_wordmark_black',
-      map: labelTexture,
-      transparent: true,
-      alphaTest: 0.25,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
+    new THREE.CylinderGeometry(R + 0.03, R + 0.03, 16, 32, 1, true, 0.42 - 0.3, 0.6),
+    new THREE.MeshStandardMaterial({
+      name: 'starship_wordmark_black', map: labelTexture, transparent: true,
+      roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
     })
   );
-  wordmark.position.set(0, 37, R + 0.035);
+  wordmark.position.set(0, 40, 0);
   wordmark.renderOrder = 2;
   booster.add(wordmark);
 

@@ -579,9 +579,85 @@ Cache-buster del iframe en `unidades/fisica/energia/eolica.html` → `?v=2026081
 el lienzo achicado. La mitad de costo es un hecho; que alcance en el celular del
 profe, no.
 
-### Pendiente, aparte: la curva de potencia
+### Resuelto el 2026-12-23: la curva de potencia
 `P = 3,2 · ((v−3)/9)³` es una cúbica *desplazada*, no la ley cúbica. Da 0,11 MW a
 5 m/s (real ~1,3) y hace que de 5 a 9 m/s la potencia se multiplique por 26 en vez
 de por 5,8 — justo lo que la consigna de la página le pide deducir al alumno.
 Arreglo de una línea, en los dos lugares donde aparece: `3,2 · min(1, v/12)³` con
-corte de arranque en 3 m/s. Mantiene la nominal en "Alta". Sin aplicar.
+corte de arranque en 3 m/s. Mantiene la nominal en "Alta". **Aplicado.** Medido en el
+modelo (parque de 3 turbinas): 5 m/s → 0,69 MW, 9 → 4,05, 13 → 9,60, tormenta → 0.
+El "real ~1,3" de arriba no sale de esta fórmula: con ella son 0,69 MW.
+
+## Mejora de los modelos 3D (2026-12-23)
+
+Pasada por los once modelos. Se trabajó sobre los existentes, sin rehacer la interfaz.
+
+- **Pulmón**: estaba invisible (el `<main>` agregado después no tenía alto y el visor
+  medía 0 px). Regla: si se envuelve un visor en `<main>`, darle `height:100%`.
+  También: "Ver por dentro" funciona de nuevo (cambiar `transparent` exige
+  `material.needsUpdate = true`), y los nombres de lóbulo superior y medio derecho,
+  que estaban intercambiados, coinciden con la pieza.
+- **Digestivo**: estaba en espejo (hígado a la izquierda del paciente) y los órganos se
+  veían huecos porque los triángulos de `varTube` estaban invertidos. Se rehízo el
+  empaquetado del intestino delgado y se sumó el mesenterio. "Recorrido" ahora activa
+  solo la transparencia. `sistema-digestivo-standalone.html` (copia) conserva los errores.
+- **Falcon 9, Falcon Heavy, Starship**: cotas reales, motores que no se superponen, aletas
+  de rejilla, patas plegadas, flaps verticales en Starship, escudo térmico hexagonal y
+  entorno de reflejos. Falcon Heavy es un paquete: la plantilla es JSON dentro de
+  `<script type="__bundler/template">`; al regrabarla, escapar `</` como `<\u002F`.
+  Starship: editar `starship-model.js` y volver a incrustarlo en `starship.html`.
+- **Central nuclear**: terreno hasta el horizonte, cielo, río, cultivos y árboles
+  instanciados (500 en celular, 1400 en escritorio).
+- **Mareomotriz**: palas con torsión, metal con reflejos, agua con relieve y vista submarina.
+- **Sin cambios de diseño**: corazón, parque eólico, parque solar y represa.
+
+La curva de potencia del eólico se corrigió el mismo día (sección anterior).
+Los iframes usan `?v=20261223a`: subir la letra si se vuelve a tocar un modelo.
+
+## Rayos X en los modelos de energía (2026-12-23)
+
+- **Fuente única**: `__tools__/interior-energia.js` (generador, multiplicadora, celda
+  solar y panel). Se edita ahí y se incrusta con `node __tools__/inyectar-interior.cjs`;
+  después, subir el `?v=` de los iframes. No editar el bloque incrustado en cada modelo.
+- **Eólico**: "Detalle aerogenerador" pasó a "Rayos X: generador". La góndola se alargó
+  porque el generador anterior sobresalía por atrás. La placa negra de cola se cambió por
+  un anemómetro: las turbinas grandes no llevan cola.
+- **Mareomotriz**: botón nuevo en la barra. **Nuclear**: Exterior / Interior / Rayos X,
+  con los álabes de la turbina. **Solar**: celda ampliada (fotón, electrón, hueco), sin imanes.
+- **Represa**: ya tenía rayos X con imanes y bobinas; no se tocó.
+- **Física**: flujo Φ = cos(θ−φ); tensión = −dΦ/dt, proporcional a la velocidad de giro.
+  Las bobinas toman color según el sentido de la corriente. La multiplicadora es
+  planetaria 36/9/18, relación 3 (la real ronda 100: aclarado en el panel).
+- **Corregido en el eólico**: los estilos para pantallas angostas usaban
+  `data-dc-tpl` corridos en uno y ocultaban los botones de vistas. Esos números cuentan
+  elementos de la plantilla: si se agrega o saca uno, hay que revisarlos.
+- Sin modelo 3D todavía: biomasa, geotérmica, gas natural, petróleo y carbón.
+
+## Presentación más realista (`index.html`, 2026-12-23)
+
+- **Luna**: `assets/fisica/sistema-solar/luna-llena-sur.webp`, sacada de `luna_realista.png`
+  (recortada, aclarada y **girada 180°**: así se ve desde el hemisferio sur). No volver a girarla.
+- Cielo y arena se dibujan una sola vez en capas fijas; estrellas, olas y destellos, en cada cuadro.
+- Las estrellas van más tenues detrás del texto. Sin Vía Láctea a propósito: con Luna llena no se ve.
+- Corregido: el mar dejaba un hueco negro en diagonal en el borde izquierdo.
+
+## Planos 3D de los cohetes (2026-12-23)
+
+- **Motor común**: `assets/three/plano-cohete.js` (script clásico, funciona con `file://`). Cada
+  página (`falcon-9`, `falcon-heavy`, `starship`) solo describe sus piezas **en metros**, vistas y medidas.
+  La misma escena está copiada en `assets/three/*-scene.js`: si se edita una, copiar a la otra.
+  Al tocar el motor, subir el `?v=` en las tres páginas.
+- **Corregido**: campanas de los motores invertidas, proporciones (a escala real: 70 m y 121 m) y
+  la cámara, que en el último paso del Falcon 9 no llegaba a las patas.
+- **Al bajar la página**: la cofia se abre, las etapas se separan, las patas se despliegan. Líneas
+  punteadas = pieza tapada, solo si es la del paso. Se gira con el dedo o el mouse.
+- "Ver medidas" arranca apagado. En el celular el texto va abajo y el cohete arriba.
+- El largo de la cofia, las patas y los motores es fiel en escala; satélite y formas son esquemáticos.
+
+## Legibilidad y pantallas angostas (2026-12-23)
+
+- **Falcon 9**: el gris secundario pasó de `#5A6B60` a `#93A69A` (contraste mínimo 4,6:1) y los rótulos
+  de la ficha son un punto más grandes. Las otras páginas todavía usan el gris viejo.
+- **Visores**: la ayuda de los cohetes y del digestivo era casi negra sobre fondo oscuro; ahora se lee.
+- **Choques de interfaz corregidos**: eólico (tablet y teléfono acostado), represa (botón "Controles y datos"
+  y sonido cortado a 360 px), pulmón, leyenda del digestivo y corazón cortado en el teléfono.
