@@ -225,6 +225,22 @@
     // Geometría de la escena (se recalcula al redimensionar)
     var horizonY, shoreY, moonX, moonY, moonR;
     var stars = [];
+    var skyLayer = null, sandLayer = null, ripples = [], glints = [];
+
+    // Foto de la Luna llena, girada como se la ve desde el hemisferio sur
+    var moonImg = new Image(), moonReady = false;
+    moonImg.onload = function () { moonReady = true; };
+    moonImg.src = 'assets/fisica/sistema-solar/luna-llena-sur.webp';
+
+    // Capa fija: se dibuja una sola vez y después se copia en cada cuadro
+    function makeLayer(w, h) {
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.ceil(w * DPR));
+      c.height = Math.max(1, Math.ceil(h * DPR));
+      var g = c.getContext('2d');
+      g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      return { canvas: c, g: g, w: c.width / DPR, h: c.height / DPR };
+    }
     var meteors = [];
     var nextMeteorAt = 0;
 
@@ -237,45 +253,97 @@
 
       horizonY = H * 0.55;
       shoreY = H * 0.82;
-      moonR = Math.max(28, Math.min(W, H) * 0.055);
+      moonR = Math.max(34, Math.min(W, H) * 0.08);
       moonX = W * 0.76;
       moonY = H * 0.18;
 
       buildStars();
+      buildSky();
+      buildSea();
+      buildSand();
       // las posiciones de la fauna dependen del tamaño de la pantalla
       crab = null; snail = null; shark = null;
     }
 
+    // El texto ocupa la izquierda (o el centro en el celular): ahí las estrellas van más tenues
+    function behindText(x, y) {
+      return W >= 768 ? (x < Math.min(W * 0.56, 720) && y > H * 0.1) : y > H * 0.21;
+    }
+
+    // Estrellas que titilan: pocas muy brillantes y muchas débiles, con el color de su temperatura
     function buildStars() {
       stars = [];
-      var count = Math.floor((W * horizonY) / 3800);
+      var tones = ['#ffffff', '#ffffff', '#dfe9ff', '#c9dcff', '#fff1da', '#ffdcb8'];
+      var count = Math.floor((W * horizonY) / 5200);
       for (var i = 0; i < count; i++) {
+        var x = Math.random() * W, y = Math.random() * horizonY * 0.9;
+        if (Math.hypot(x - moonX, y - moonY) < moonR * 2) continue; // la luz de la Luna las tapa
+        var mag = Math.pow(Math.random(), 3);
+        var dim = (behindText(x, y) ? 0.4 : 1) * (1 - 0.6 * y / horizonY);
         stars.push({
-          x: Math.random() * W,
-          y: Math.random() * horizonY * 0.96,
-          r: Math.random() * 1.3 + 0.3,
-          base: Math.random() * 0.5 + 0.35,
+          x: x, y: y,
+          r: 0.45 + mag * 1.05,
+          base: (0.4 + mag * 0.5) * dim,
+          amp: 0.22 * dim,
+          tone: tones[Math.floor(Math.random() * tones.length)],
+          glow: mag > 0.45 && dim > 0.45,
           phase: Math.random() * Math.PI * 2,
-          speed: Math.random() * 1.5 + 0.4
+          speed: Math.random() * 1.8 + 0.6
         });
       }
     }
 
-    // ----- Cielo y estrellas -----
-    function drawSky(t) {
-      var g = ctx.createLinearGradient(0, 0, 0, horizonY);
-      g.addColorStop(0, '#03040c');
-      g.addColorStop(0.55, '#071226');
-      g.addColorStop(1, '#0d2038');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, horizonY + 1);
+    // ----- Cielo -----
+    function buildSky() {
+      skyLayer = makeLayer(W, horizonY + 1);
+      var g = skyLayer.g;
+      var sky = g.createLinearGradient(0, 0, 0, horizonY);
+      sky.addColorStop(0, '#03050d');
+      sky.addColorStop(0.5, '#071327');
+      sky.addColorStop(0.85, '#10263f');
+      sky.addColorStop(1, '#1b3650');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, W, horizonY + 2);
 
+      // polvo de estrellas débiles, que no titilan
+      var n = Math.floor(W * horizonY / 1500);
+      for (var i = 0; i < n; i++) {
+        var x = Math.random() * W, y = Math.random() * horizonY * 0.85;
+        g.globalAlpha = (0.08 + Math.random() * 0.22) * (behindText(x, y) ? 0.5 : 1);
+        g.fillStyle = '#d5e2f7';
+        g.fillRect(x, y, 0.9, 0.9);
+      }
+      g.globalAlpha = 1;
+
+      // resplandor de la Luna en el aire: decae de a poco, sin borde visible
+      g.globalCompositeOperation = 'lighter';
+      var R = Math.max(moonR * 9, 300);
+      var halo = g.createRadialGradient(moonX, moonY, moonR * 0.9, moonX, moonY, R);
+      for (var k = 0; k <= 12; k++) {
+        var f = k / 12;
+        halo.addColorStop(f, 'rgba(168, 184, 208, ' + (0.36 * Math.pow(1 - f, 2) / (1 + 9 * f)).toFixed(4) + ')');
+      }
+      g.fillStyle = halo;
+      g.fillRect(0, 0, W, horizonY + 2);
+      g.globalCompositeOperation = 'source-over';
+    }
+
+    function drawSky(t) {
+      ctx.drawImage(skyLayer.canvas, 0, 0, skyLayer.w, skyLayer.h);
       for (var i = 0; i < stars.length; i++) {
         var s = stars[i];
-        var tw = s.base + Math.sin(t * s.speed + s.phase) * 0.35;
+        var tw = Math.max(0, Math.min(1, s.base + Math.sin(t * s.speed + s.phase) * s.amp));
         if (tw <= 0.02) continue;
-        ctx.globalAlpha = Math.max(0, Math.min(1, tw));
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = s.tone;
+        if (s.glow) {
+          ctx.globalAlpha = tw * 0.05;
+          for (var gl = 3.4; gl > 1.2; gl -= 0.5) {
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r * gl, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = tw;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fill();
@@ -285,37 +353,16 @@
 
     // ----- Luna -----
     function drawMoon() {
-      // Halo
-      var halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.6, moonX, moonY, moonR * 4.2);
-      halo.addColorStop(0, 'rgba(230, 238, 248, 0.35)');
-      halo.addColorStop(0.4, 'rgba(190, 210, 235, 0.10)');
-      halo.addColorStop(1, 'rgba(190, 210, 235, 0)');
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(moonX, moonY, moonR * 4.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Disco
-      var disc = ctx.createRadialGradient(moonX - moonR * 0.35, moonY - moonR * 0.35, moonR * 0.2, moonX, moonY, moonR);
-      disc.addColorStop(0, '#fdfdf6');
-      disc.addColorStop(0.75, '#e8ecdf');
-      disc.addColorStop(1, '#c9d2c8');
-      ctx.fillStyle = disc;
+      if (moonReady) {
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(moonImg, moonX - moonR, moonY - moonR, moonR * 2, moonR * 2);
+        return;
+      }
+      // mientras carga la foto (o si faltara), un disco liso
+      ctx.fillStyle = '#dcd9cf';
       ctx.beginPath();
       ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
       ctx.fill();
-
-      // Cráteres sutiles
-      ctx.fillStyle = 'rgba(150, 160, 155, 0.28)';
-      var craters = [
-        [-0.30, -0.15, 0.16], [0.22, 0.10, 0.22], [0.05, -0.40, 0.11],
-        [-0.15, 0.42, 0.13], [0.45, -0.28, 0.09]
-      ];
-      for (var i = 0; i < craters.length; i++) {
-        ctx.beginPath();
-        ctx.arc(moonX + craters[i][0] * moonR, moonY + craters[i][1] * moonR, craters[i][2] * moonR, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
 
     // ----- Estrellas fugaces -----
@@ -369,96 +416,214 @@
     }
 
     // ----- Playa -----
+    function buildSand() {
+      var top = shoreY - H * 0.06 - 20;
+      sandLayer = makeLayer(W, H - top);
+      sandLayer.y = top;
+      var g = sandLayer.g, h = H - top;
+      var base = g.createLinearGradient(0, 0, 0, h);
+      base.addColorStop(0, '#2b2a2a');
+      base.addColorStop(0.45, '#3b3630');
+      base.addColorStop(1, '#211d19');
+      g.fillStyle = base;
+      g.fillRect(0, 0, W, h);
+
+      // la Luna aclara la arena que tiene enfrente
+      var lit = g.createRadialGradient(moonX, 0, 0, moonX, 0, Math.max(W * 0.45, 260));
+      lit.addColorStop(0, 'rgba(170, 185, 205, 0.20)');
+      lit.addColorStop(1, 'rgba(170, 185, 205, 0)');
+      g.fillStyle = lit;
+      g.fillRect(0, 0, W, h);
+
+      // ondulaciones suaves
+      for (var i = 0; i < 26; i++) {
+        var uy = h * (0.3 + Math.random() * 0.7), ux = Math.random() * W, uw = 60 + Math.random() * 200;
+        g.fillStyle = i % 2 ? 'rgba(0, 0, 0, 0.09)' : 'rgba(205, 200, 190, 0.035)';
+        g.beginPath();
+        g.ellipse(ux, uy, uw, 3 + Math.random() * 7, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      // granos
+      var n = Math.min(16000, Math.floor(W * h / 14));
+      for (var k = 0; k < n; k++) {
+        var gy = Math.random() * h, size = 0.6 + (gy / h) * 0.9;
+        g.fillStyle = Math.random() < 0.55
+          ? 'rgba(0, 0, 0, ' + (0.08 + Math.random() * 0.2).toFixed(2) + ')'
+          : 'rgba(222, 214, 198, ' + (0.04 + Math.random() * 0.15).toFixed(2) + ')';
+        g.fillRect(Math.random() * W, gy, size, size);
+      }
+    }
+
     function drawBeach() {
-      var g = ctx.createLinearGradient(0, shoreY - 40, 0, H);
-      g.addColorStop(0, '#2a2620');
-      g.addColorStop(0.5, '#3a332a');
-      g.addColorStop(1, '#221e18');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, shoreY - 40, W, H - shoreY + 40);
+      ctx.drawImage(sandLayer.canvas, 0, sandLayer.y, sandLayer.w, sandLayer.h);
     }
 
     // Borde del agua sobre la arena (avanza y retrocede)
     function waterEdge(x, t) {
       var tide = Math.sin(t * 0.45) * (H * 0.022);            // la ola sube y baja
-      var ripple = Math.sin(x * 0.012 + t * 1.3) * 5
-                 + Math.sin(x * 0.004 - t * 0.7) * 8;          // borde irregular
-      return shoreY + tide + ripple;
+      return shoreY + tide
+           + Math.sin(x * 0.012 + t * 1.3) * 4                // borde irregular
+           + Math.sin(x * 0.004 - t * 0.7) * 8
+           + Math.sin(x * 0.037 + t * 0.9) * 1.6
+           + Math.sin(x * 0.083 - t * 0.6) * 0.8;
+    }
+
+    // Recorre el borde del agua hasta pasar los dos lados de la pantalla
+    function traceEdge(t, dy, first) {
+      for (var x = -10; x <= W + 10; x += 8) {
+        var y = waterEdge(x, t) + dy;
+        if (first && x === -10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
     }
 
     // ----- Mar -----
+    // Las ondas chicas están fijas en su lugar y titilan. Con la perspectiva, cerca del
+    // horizonte son finas y apretadas; hacia la costa, más largas y separadas.
+    function buildSea() {
+      ripples = []; glints = [];
+      var depth = shoreY - horizonY, i, p;
+      var n = Math.min(420, Math.floor(W * depth / 900));
+      for (i = 0; i < n; i++) {
+        p = Math.pow(Math.random(), 1.7);
+        ripples.push({ x: Math.random() * W, y: horizonY + 2 + p * depth, w: (5 + p * 42) * (0.6 + Math.random() * 0.8), h: 0.5 + p * 1.3, a: 0.05 + Math.random() * 0.12, ph: Math.random() * 6.28, sp: 0.5 + Math.random() * 1.1, light: Math.random() < 0.5 });
+      }
+      // Destellos: cada uno es una carita de ola que refleja la Luna hacia nosotros
+      for (i = 0; i < 520; i++) {
+        p = Math.pow(Math.random(), 1.35);
+        var side = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; // más densos en el centro
+        glints.push({ x: moonX + side * moonR * (1.1 + p * 2.6), y: horizonY + 1.5 + p * depth, w: (1.5 + p * Math.min(15, W * 0.022)) * (0.4 + Math.random()), h: 0.5 + p * 1.1, a: (1 - Math.abs(side) * 0.75) * (0.95 - p * 0.4) * (W < 768 ? 0.6 : 1), ph: Math.random() * 6.28, sp: 1.2 + Math.random() * 2.4 });
+      }
+    }
+
     function drawSea(t) {
-      // Cuerpo de agua: del horizonte al borde sobre la arena
-      ctx.beginPath();
-      ctx.moveTo(0, horizonY);
-      ctx.lineTo(W, horizonY);
-      var step = 14;
-      for (var x = W; x >= 0; x -= step) {
-        ctx.lineTo(x, waterEdge(x, t));
-      }
-      ctx.closePath();
-
-      var g = ctx.createLinearGradient(0, horizonY, 0, shoreY + 30);
-      g.addColorStop(0, '#0e2a44');
-      g.addColorStop(0.55, '#0a1e33');
-      g.addColorStop(1, '#0a1a28');
-      ctx.fillStyle = g;
-      ctx.fill();
-
-      // Reflejo de la luna sobre el agua (camino de luz que tiembla)
+      var depth = shoreY - horizonY;
       ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(W + 10, horizonY);
+      ctx.lineTo(-10, horizonY);
+      traceEdge(t, 0, false);
+      ctx.closePath();
       ctx.clip();
-      for (var y = horizonY + 4; y < shoreY + 14; y += 7) {
-        var prog = (y - horizonY) / (shoreY - horizonY);
-        var wob = Math.sin(y * 0.18 + t * 2.1) * (6 + prog * 26);
-        var len = moonR * (0.9 + prog * 2.6) * (0.7 + 0.3 * Math.sin(y * 0.5 + t * 3));
-        var alpha = 0.20 * (1 - prog * 0.55) * (0.6 + 0.4 * Math.sin(y * 0.7 - t * 2.4));
-        if (alpha <= 0.01) continue;
-        ctx.fillStyle = 'rgba(235, 240, 230, ' + alpha.toFixed(3) + ')';
-        ctx.fillRect(moonX + wob - len / 2, y, len, 2.2);
+
+      var bottom = shoreY + H * 0.05;
+      var g = ctx.createLinearGradient(0, horizonY, 0, bottom);
+      g.addColorStop(0, '#17344c');
+      g.addColorStop(0.12, '#0f2a41');
+      g.addColorStop(0.6, '#0a1d30');
+      g.addColorStop(0.9, '#10293a');
+      g.addColorStop(1, '#24393f');               // poca profundidad: se adivina la arena
+      ctx.fillStyle = g;
+      ctx.fillRect(0, horizonY, W, bottom - horizonY);
+
+      // claridad general del agua bajo la Luna
+      var sheen = ctx.createRadialGradient(moonX, horizonY, 0, moonX, horizonY, Math.max(depth * 1.5, moonR * 5));
+      sheen.addColorStop(0, 'rgba(165, 190, 215, 0.34)');
+      sheen.addColorStop(0.35, 'rgba(140, 170, 200, 0.12)');
+      sheen.addColorStop(1, 'rgba(140, 170, 200, 0)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, horizonY, W, bottom - horizonY);
+
+      var i, r, a;
+      for (i = 0; i < ripples.length; i++) {
+        r = ripples[i];
+        a = r.a * (0.55 + 0.45 * Math.sin(t * r.sp + r.ph));
+        ctx.fillStyle = r.light ? 'rgba(150, 185, 210, ' + a.toFixed(3) + ')' : 'rgba(2, 8, 16, ' + (a * 1.8).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.ellipse(r.x + Math.sin(t * 0.4 + r.ph) * 4, r.y, r.w, r.h, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // Crestas de olas que avanzan hacia la costa
-      for (var k = 0; k < 5; k++) {
-        var cycle = 9; // segundos que tarda una ola del horizonte a la costa
-        var p = ((t / cycle) + k / 5) % 1;            // 0 = horizonte, 1 = costa
-        var yWave = horizonY + (shoreY - horizonY) * (p * p * 0.96 + 0.04);
-        var amp = 2 + p * 7;
-        var alphaW = 0.05 + p * 0.22;
-        ctx.strokeStyle = 'rgba(180, 215, 235, ' + alphaW.toFixed(3) + ')';
-        ctx.lineWidth = 1 + p * 1.6;
-        ctx.beginPath();
-        for (var wx = 0; wx <= W; wx += 12) {
-          var wy = yWave + Math.sin(wx * 0.014 + t * 1.1 + k * 2.3) * amp;
-          if (wx === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+      // Olas que avanzan hacia la costa: lomo oscuro y cresta iluminada que se corta
+      for (var k = 0; k < 6; k++) {
+        var p = ((t / 14) + k / 6) % 1;             // 0 = horizonte, 1 = costa
+        var q = Math.pow(p, 1.8);
+        var yWave = horizonY + depth * (q * 0.98 + 0.02);
+        var amp = 0.6 + q * 5;
+        var fade = Math.min(1, p * 5) * Math.min(1, (1 - p) * 8);
+        var crest = [], x;
+        for (x = -10; x <= W + 10; x += 10) {
+          crest.push(yWave + Math.sin(x * (0.016 - q * 0.007) + t * 0.8 + k * 2.3) * amp + Math.sin(x * 0.041 + k * 5 - t * 0.5) * amp * 0.3);
         }
-        ctx.stroke();
+        ctx.fillStyle = 'rgba(3, 12, 22, ' + (0.085 * fade).toFixed(3) + ')';
+        for (var b = 1; b <= 4; b++) {
+          ctx.beginPath();
+          for (i = 0; i < crest.length; i++) ctx.lineTo(-10 + i * 10, crest[i]);
+          for (i = crest.length - 1; i >= 0; i--) ctx.lineTo(-10 + i * 10, crest[i] + (2 + q * 20) * b / 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // La cresta tiene grosor variable: donde es cero, la ola todavía no rompe
+        ctx.beginPath();
+        var th = [];
+        for (i = 0; i < crest.length; i++) {
+          x = i * 10;
+          var nz = Math.sin(x * 0.011 + k * 9.1 + t * 0.12) + Math.sin(x * 0.029 + k * 4.7 - t * 0.2) * 0.6;
+          th.push(Math.max(0, nz - 0.1) * (0.4 + q * 2.6));
+          ctx.lineTo(x - 10, crest[i] - th[i] * 0.4);
+        }
+        for (i = crest.length - 1; i >= 0; i--) ctx.lineTo(-10 + i * 10, crest[i] + th[i] * 0.6);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(190, 214, 230, ' + ((0.16 + q * 0.34) * fade).toFixed(3) + ')';
+        ctx.fill();
+      }
+
+      // Camino de luz de la Luna
+      ctx.globalCompositeOperation = 'lighter';
+      for (i = 0; i < glints.length; i++) {
+        r = glints[i];
+        a = Math.sin(t * r.sp + r.ph);
+        if (a <= 0) continue;
+        ctx.fillStyle = 'rgba(236, 232, 214, ' + (a * r.a * 0.75).toFixed(3) + ')';
+        ctx.beginPath();
+        var gx = r.x + Math.sin(t * 0.7 + r.ph) * 3, gw = r.w * (0.5 + a * 0.5);
+        ctx.moveTo(gx - gw, r.y);                       // forma de huso: en punta a los lados
+        ctx.quadraticCurveTo(gx, r.y - r.h * 2, gx + gw, r.y);
+        ctx.quadraticCurveTo(gx, r.y + r.h * 2, gx - gw, r.y);
+        ctx.fill();
       }
       ctx.restore();
 
-      // Espuma en el borde del agua
-      ctx.beginPath();
-      for (var fx = 0; fx <= W; fx += step) {
-        var fy = waterEdge(fx, t);
-        if (fx === 0) ctx.moveTo(fx, fy); else ctx.lineTo(fx, fy);
-      }
-      var foamPulse = 0.55 + 0.35 * Math.max(0, Math.cos(t * 0.45)); // más espuma cuando la ola rompe
-      ctx.strokeStyle = 'rgba(240, 248, 250, ' + foamPulse.toFixed(3) + ')';
-      ctx.lineWidth = 2.4;
-      ctx.shadowColor = 'rgba(240, 248, 250, 0.6)';
-      ctx.shadowBlur = 6;
-      ctx.stroke();
-      ctx.shadowBlur = 0;
+      drawFoam(t);
+    }
 
-      // Espuma residual: la marca que deja la ola anterior sobre la arena
+    function drawFoam(t) {
+      // Arena mojada: oscura y con brillo, hasta donde llegó la última ola
+      var reach = shoreY + H * 0.022 + 16;
       ctx.beginPath();
-      var tPrev = t - 1.6;
-      for (var px = 0; px <= W; px += step) {
-        var py = waterEdge(px, tPrev) + 6;
-        if (px === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      traceEdge(t, 0, true);
+      ctx.lineTo(W + 10, reach + 16);
+      ctx.lineTo(-10, reach + 16);
+      ctx.closePath();
+      var wet = ctx.createLinearGradient(0, shoreY - H * 0.022 - 8, 0, reach + 16);
+      wet.addColorStop(0, 'rgba(24, 36, 48, 0.75)');
+      wet.addColorStop(0.7, 'rgba(18, 24, 30, 0.45)');
+      wet.addColorStop(1, 'rgba(18, 24, 30, 0)');
+      ctx.fillStyle = wet;
+      ctx.fill();
+
+      // Espuma: más ancha cuando la ola avanza, y calada en el borde de atrás
+      var pulse = 0.5 + 0.5 * Math.cos(t * 0.45);
+      var x;
+      ctx.beginPath();
+      traceEdge(t, 1, true);
+      for (x = W + 10; x >= -10; x -= 8) {
+        var hollow = Math.abs(Math.sin(x * 0.021 + t * 0.25) * 0.7 + Math.sin(x * 0.057 - t * 0.35) * 0.5);
+        ctx.lineTo(x, waterEdge(x, t) - 1.5 - hollow * (3 + pulse * 7));
       }
-      ctx.strokeStyle = 'rgba(220, 230, 232, ' + (0.18 * (1 - foamPulse)).toFixed(3) + ')';
-      ctx.lineWidth = 1.4;
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(214, 228, 234, ' + (0.28 + pulse * 0.24).toFixed(3) + ')';
+      ctx.fill();
+      ctx.beginPath();
+      traceEdge(t, 0, true);
+      ctx.strokeStyle = 'rgba(240, 247, 249, ' + (0.5 + pulse * 0.3).toFixed(3) + ')';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Marca que deja la ola anterior sobre la arena
+      ctx.beginPath();
+      traceEdge(t - 1.6, 6, true);
+      ctx.strokeStyle = 'rgba(220, 230, 232, ' + (0.16 * (1 - pulse)).toFixed(3) + ')';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
     }
 

@@ -23,7 +23,70 @@
   <script type="importmap">
   { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
   </script>
-  <script type="module" src="../../../assets/three/falcon9-scene.js"></script>
+  <!-- Escena inline para que funcione con file:// (los módulos locales no cargan desde file://).
+     Fuente original: assets/three/falcon9-scene.js -->
+  <script src="../../../assets/three/plano-cohete.js?v=20261223b"></script>
+  <script type="module">
+import * as THREE from 'three';
+
+// Falcon 9. Medidas en metros: 0 = boca de los motores, 70 = punta de la cofia.
+// El dibujo, la cámara y las medidas los resuelve assets/three/plano-cohete.js
+const R = 1.83;
+
+function construir(t, cohete) {
+  const arriba = new THREE.Group();
+  cohete.add(arriba);
+
+  const abrirCofia = PlanoCohete.cofia(t, arriba, 'fairing', 56.9, 70);
+  t.revol(arriba, 'stage2', [[0.6, 47.7], [R, 47.7], [R, 56.9]], { anillos: [47.7, 56.9] });
+  t.revol(arriba, 'stage2', t.campana(1.25, 43.4, 4.3), { seg: 28 });
+
+  t.revol(cohete, 'interstage', [[R, 41], [R, 47.7]]);
+  t.revol(cohete, 'stage1', [[0.05, 1.6], [R, 1.6], [R, 41]], { anillos: [1.6, 3.4, 41] });
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 8) * Math.PI * 2, r = i === 8 ? 0 : 1.25;      // ocho alrededor y uno en el centro
+    t.revol(cohete, 'stage1', t.campana(0.46, 0, 1.6), { x: Math.cos(a) * r, z: Math.sin(a) * r, seg: 18, anillos: [0] });
+  }
+  const patas = [0, 1, 2, 3].map((i) => {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    t.rejilla(cohete, 'fins', R, 42.6, 2, 1.5, a, 5);
+    return t.pata(cohete, 'legs', R, 2, 8.2, a);
+  });
+
+  return (v) => {
+    abrirCofia(v.cofia);
+    arriba.position.y = v.separa * 5.6 * t.e;
+    patas.forEach((mover) => mover(v.patas));
+  };
+}
+
+PlanoCohete.iniciar(THREE, {
+  prefijo: 'falcon9',
+  color: 0x3b82f6,
+  escala: 14.5 / 70,
+  giroInicial: 0.35,
+  pasos: ['fairing', 'stage2', 'interstage', 'stage1', 'fins', 'legs'],
+  // y = altura que se mira, d = distancia, sube = cuánto más alta está la cámara
+  vistas: [
+    { y: 13.0, d: 7.0, semiancho: 1.85 },
+    { y: 11.0, d: 7.4, semiancho: 1.0 },
+    { y: 9.5, d: 5.6, semiancho: 1.0 },
+    { y: 4.9, d: 16.0, semiancho: 1.4, semialto: 5.0 },
+    { y: 8.8, d: 4.4, semiancho: 1.1, sube: 1.7 },
+    { y: 0.9, d: 7.4, semiancho: 2.2, sube: 0.5 },
+  ],
+  poses: { fairing: { cofia: 1 }, stage2: { separa: 1 }, interstage: { separa: { fijo: 1 } }, legs: { patas: 1 } },
+  medidas: {
+    fairing: () => [{ alto: [56.9, 70], r: 7.6, texto: '13 m' }, { ancho: 5.2, y: 55.6, texto: '5,2 m' }],
+    stage2: (v) => [{ ancho: 3.7, y: 52.5 + v.separa * 5.6, texto: '3,7 m' }],
+    interstage: () => [{ ancho: 3.7, y: 44.4, texto: '3,7 m' }],
+    stage1: () => [{ alto: [0, 47.7], r: 9.5, texto: 'casi 50 m' }, { ancho: 3.7, y: 24, texto: '3,7 m' }],
+    fins: () => [{ ancho: 3.7, y: 45.4, texto: '3,7 m' }],
+    legs: () => [{ ancho: 18, y: -2.4, texto: 'unos 18 m' }],
+  },
+  construir,
+});
+  </script>
   <script>
     tailwind.config = {
       theme: {
@@ -131,7 +194,22 @@
   .rocket3d-wrap { height: 380vh; }
   .rocket3d-mobile-fade { display: block; background: linear-gradient(180deg, rgba(8,12,10,0.1) 0%, rgba(8,12,10,0.6) 55%, rgba(8,12,10,0.94) 100%); }
 }
-  </style>
+  /* Plano 3D: papel cuadriculado, medidas opcionales y texto abajo en el celular */
+.rocket3d-sticky::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(148,178,196,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(148,178,196,.055) 1px, transparent 1px);
+  background-size: 44px 44px; -webkit-mask-image: radial-gradient(circle at 68% 50%, #000 10%, transparent 62%); mask-image: radial-gradient(circle at 68% 50%, #000 10%, transparent 62%); }
+.rocket3d-sticky { cursor: grab; }
+.rocket3d-sticky:active { cursor: grabbing; }
+.plano-cota { position: absolute; left: 0; top: 0; padding: 3px 8px; background: #080C0A; color: #E8EFE9; border: 1px solid rgba(232,239,233,.35); font: 600 12px/1.2 'Inter', sans-serif; white-space: nowrap; pointer-events: none; }
+.plano-medidas { position: absolute; z-index: 4; right: 24px; bottom: 28px; padding: 10px 16px; background: rgba(8,12,10,.8); color: #C8D4CC; border: 1px solid rgba(255,255,255,.2); font: 600 12px/1.2 'Inter', sans-serif; cursor: pointer; }
+.plano-medidas:hover, .plano-medidas[aria-pressed="true"] { color: #fff; border-color: rgba(255,255,255,.5); }
+@media (min-width: 768px) and (max-width: 1100px) { .rocket3d-text-inner { width: 35vw; min-height: 340px; } }
+@media (max-width: 767px) {
+  .rocket3d-text-col { align-items: flex-end; padding-bottom: 84px; }
+  .rocket3d-text-inner { min-height: 250px; }
+  .rocket3d-sticky::before { -webkit-mask-image: radial-gradient(circle at 50% 34%, #000 10%, transparent 70%); mask-image: radial-gradient(circle at 50% 34%, #000 10%, transparent 70%); }
+}
+</style>
   <link rel="stylesheet" href="../../../assets/backgrounds/backgrounds.css">
   <link rel="stylesheet" href="../../../assets/rocket-pages.css">
 </head>
@@ -221,6 +299,7 @@
         <canvas id="falcon9-canvas"></canvas>
       </div>
       <div class="rocket3d-mobile-fade"></div>
+      <button type="button" class="plano-medidas" data-plano-medidas aria-pressed="false">Ver medidas</button>
 
       <div data-falcon9-fallback class="rocket3d-fallback">
         <img src="../../../assets/fisica/sistema-solar/falcon-9-hero.png" alt="Cohete Falcon 9 en la plataforma de lanzamiento" class="w-full h-full object-cover opacity-40">
