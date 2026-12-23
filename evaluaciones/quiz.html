@@ -128,12 +128,13 @@
         <p class="mt-2 text-sm text-natura-silver">El enlace no corresponde a ninguna unidad.</p>
         <a href="index.html" class="btn-primary mt-7">Volver a los quizzes</a>
       </div>`;
-      throw 0;
     }
+
+    function initQuiz() {
 
     const area = QuizProgress.area[u.area];
     document.title = `${u.title} · Quiz · Ciencias Naturales`;
-    const practice = mode === 'practica';
+    let practice = mode === 'practica';
     const shuffle = list => [...list].sort(() => Math.random() - .5);
 
     function startQuiz() {
@@ -399,15 +400,18 @@
         </div>`;
       document.getElementById('mode-practica').onclick = () => {
         history.replaceState(null, '', `quiz.html?unidad=${u.id}&modo=practica`);
-        mode = 'practica';
+        mode = 'practica'; practice = true;
         startQuiz();
       };
       document.getElementById('mode-desafio').onclick = () => {
         history.replaceState(null, '', `quiz.html?unidad=${u.id}&modo=desafio`);
-        mode = 'desafio';
+        mode = 'desafio'; practice = false;
         startQuiz();
       };
     }
+    }
+
+    if (u) initQuiz();
   </script>
 </body>
 </html>

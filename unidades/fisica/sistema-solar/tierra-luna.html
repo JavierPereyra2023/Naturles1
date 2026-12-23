@@ -859,17 +859,8 @@
           moonMesh = new THREE.Mesh(moonGeo, moonMat);
           earthGroup.add(moonMesh);
 
-          // Mapas astronómicos reales: la textura procedimental sigue siendo el respaldo offline.
-          const hdTexture = new THREE.TextureLoader();
-          const loadHDTexture = (url, apply) => hdTexture.load(url, tex => {
-            tex.encoding = THREE.sRGBEncoding;
-            tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-            apply(tex);
-          }, undefined, () => {});
-          loadHDTexture('https://www.solarsystemscope.com/textures/download/2k_sun.jpg', tex => { sunMat.map = tex; sunMat.emissiveMap = tex; sunMat.needsUpdate = true; });
-          loadHDTexture('https://www.solarsystemscope.com/textures/download/2k_earth.jpg', tex => { earthMat.map = tex; earthMat.needsUpdate = true; });
-          loadHDTexture('https://www.solarsystemscope.com/textures/download/2k_earth_clouds.jpg', tex => { cloudsMat.map = tex; cloudsMat.needsUpdate = true; });
-          loadHDTexture('https://www.solarsystemscope.com/textures/download/2k_moon.jpg', tex => { moonMat.map = tex; moonMat.needsUpdate = true; });
+          // Texturas 100 % procedurales (CanvasTexture): sin pedidos externos,
+          // funcionan offline y desde file:// sin errores de CORS.
 
           // Orbit Line Helper
           const orbitCurve = new THREE.EllipseCurve(0, 0, orbitRadius, orbitRadius, 0, 2*Math.PI, false, 0);

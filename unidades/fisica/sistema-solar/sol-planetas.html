@@ -1219,109 +1219,6 @@
           return new THREE.CanvasTexture(texCanvas);
         }
 
-        // ============================================================
-        // --- TEXTURAS REALES DE ALTA RESOLUCIÓN (NASA / CC-BY) -----
-        // Se cargan de forma asíncrona; cuando llegan, reemplazan el
-        // .map de la malla correspondiente. Si fallan (offline, CORS)
-        // queda la textura procedural.
-        // ============================================================
-        const REAL_TEXTURE_URLS = {
-          sun:           'https://www.solarsystemscope.com/textures/download/2k_sun.jpg',
-          mercury:       'https://www.solarsystemscope.com/textures/download/2k_mercury.jpg',
-          venus:         'https://www.solarsystemscope.com/textures/download/2k_venus.jpg',
-          earth:         'https://www.solarsystemscope.com/textures/download/2k_earth.jpg',
-          earth_clouds:  'https://www.solarsystemscope.com/textures/download/2k_earth_clouds.jpg',
-          moon:          'https://www.solarsystemscope.com/textures/download/2k_moon.jpg',
-          mars:          'https://www.solarsystemscope.com/textures/download/2k_mars.jpg',
-          jupiter:       'https://www.solarsystemscope.com/textures/download/2k_jupiter.jpg',
-          saturn:        'https://www.solarsystemscope.com/textures/download/2k_saturn.jpg',
-          saturn_ring:   'https://www.solarsystemscope.com/textures/download/2k_saturn_ring_alpha.png',
-          uranus:        'https://www.solarsystemscope.com/textures/download/2k_uranus.jpg',
-          neptune:       'https://www.solarsystemscope.com/textures/download/2k_neptune.jpg'
-        };
-
-        const realTextureCache = {};
-        const texLoader = new THREE.TextureLoader();
-
-        // Mapea nombre de planeta (en español) -> clave del cache
-        const planetNameToKey = {
-          'Mercurio': 'mercury',
-          'Venus':    'venus',
-          'Tierra':   'earth',
-          'Marte':    'mars',
-          'Júpiter':  'jupiter',
-          'Saturno':  'saturn',
-          'Urano':    'uranus',
-          'Neptuno':  'neptune'
-        };
-
-        function applyRealTexture(key) {
-          const tex = realTextureCache[key];
-          if (!tex) return;
-
-          if (key === 'sun') {
-            if (typeof sunMesh !== 'undefined' && sunMesh && sunMesh.material) {
-              sunMesh.material.map = tex;
-              sunMesh.material.emissiveMap = tex;
-              sunMesh.material.needsUpdate = true;
-            }
-            return;
-          }
-          if (key === 'earth_clouds') {
-            const earth = planetsData.find(function(p){ return p.name === 'Tierra'; });
-            if (earth && earth.cloudMesh && earth.cloudMesh.material) {
-              earth.cloudMesh.material.map = tex;
-              earth.cloudMesh.material.needsUpdate = true;
-            }
-            return;
-          }
-          if (key === 'saturn_ring') {
-            const saturn = planetsData.find(function(p){ return p.name === 'Saturno'; });
-            if (saturn && saturn.ringMesh && saturn.ringMesh.material) {
-              saturn.ringMesh.material.map = tex;
-              saturn.ringMesh.material.needsUpdate = true;
-            }
-            return;
-          }
-          if (key === 'moon') {
-            // La Luna está en planetsData como p.moonMesh del planeta Tierra
-            const earth = planetsData.find(function(p){ return p.name === 'Tierra'; });
-            if (earth && earth.moonMesh && earth.moonMesh.material) {
-              earth.moonMesh.material.map = tex;
-              earth.moonMesh.material.needsUpdate = true;
-            }
-            return;
-          }
-          // Planetas
-          const targetName = Object.keys(planetNameToKey).find(function(n){ return planetNameToKey[n] === key; });
-          if (!targetName) return;
-          const planet = planetsData.find(function(p){ return p.name === targetName; });
-          if (planet && planet.mesh && planet.mesh.material) {
-            planet.mesh.material.map = tex;
-            planet.mesh.material.needsUpdate = true;
-          }
-        }
-
-        // Carga todas las texturas reales (no bloquea el render)
-        function loadAllRealTextures() {
-          Object.keys(REAL_TEXTURE_URLS).forEach(function(key){
-            texLoader.load(
-              REAL_TEXTURE_URLS[key],
-              function(tex) {
-                tex.anisotropy = renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4;
-                // Three.js r128 utiliza `encoding`; conserva la compatibilidad
-                // con versiones posteriores que exponen `colorSpace`.
-                tex.encoding = THREE.sRGBEncoding;
-                if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-                realTextureCache[key] = tex;
-                applyRealTexture(key);
-              },
-              undefined,
-              function() { /* fallback silencioso a la procedural */ }
-            );
-          });
-        }
-
         // --- CONFIGURACIÓN DE LA ESCENA THREE.JS ---
         const rect = canvas.getBoundingClientRect();
         const scene = new THREE.Scene();
@@ -1333,10 +1230,6 @@
         renderer.setSize(rect.width, rect.height);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.outputEncoding = THREE.sRGBEncoding;
-
-        // Dispara la carga de texturas reales (no bloquea el primer frame;
-        // cuando llegan hacen swap del .map sobre la malla correspondiente)
-        loadAllRealTextures();
 
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
