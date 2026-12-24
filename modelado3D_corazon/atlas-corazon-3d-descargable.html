@@ -5571,7 +5571,7 @@
 
       /* ---------- auscultación: el sonido del latido ---------- */
 
-      // Los dos ruidos del ciclo cardíaco, sintetizados (no hace falta ningún
+      // Dos muestras ilustrativas del ciclo cardíaco (no hace falta ningún
       // archivo de audio, el HTML sigue siendo autocontenido):
       //   S1 "lub" — cierre de las válvulas mitral y tricúspide al comenzar la
       //              sístole ventricular. Más grave y más largo.
@@ -5584,7 +5584,7 @@
 
       let audioContext = null;
       let audioBus = null;
-      let noiseBuffer = null;
+      let latido = null;
       let nextSoundEvent = 0;
 
       function unlockAudio() {
@@ -5620,50 +5620,17 @@
         rumble.connect(audioContext.destination);
         audioBus = master;
 
-        const frames = Math.floor(audioContext.sampleRate * 0.5);
-        noiseBuffer = audioContext.createBuffer(1, frames, audioContext.sampleRate);
-        const channel = noiseBuffer.getChannelData(0);
-        for (let i = 0; i < frames; i++) channel[i] = Math.random() * 2 - 1;
-
-        nextSoundEvent = 0;
+        // Dos muestras de 220 ms. El reloj del modelo fija los instantes S1 y S2.
+        const datos = Uint8Array.from(atob("SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYyLjMuMTAwAAAAAAAAAAAAAAD/+4QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABJbmZvAAAADwAAABQAABuQABgYGBgkJCQkJDAwMDAwPDw8PDxJSUlJSVVVVVVVYWFhYWFtbW1tbXl5eXl5hoaGhoaSkpKSkp6enp6eqqqqqqq2tra2tsPDw8PDz8/Pz8/b29vb2+fn5+fn8/Pz8/P//////wAAAABMYXZmAAAAAAAAAAAAAAAAAAAAAAAkBUAAAAAAAAAbkPObh2wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/+4RkAAACPQTCs1kwECVAR2AYYAAKuL0hDbBkwI4AIqQxjAQAgypUdBAY96e57SE02/B0yYIBgQACNLw/lEoPjSiZM5WqIIYCzlgd848T584TEC3n5yM5w4HyjkpEHP8QSmm6cPnLVjncWODCYuCdEmER1Uup3yfYftlynJlEn/1OR/+oBjhv/D59JBu/znrQBfvvYH25JpKGTMYFBVvuWG69cobrDJ35QwARR+jvwjrhCiS7gZoaImTxHP93iHU3O6e5zLpTMsj2IET4OHHnwfCIWMl3wwD73hEL8uP0bsup+MOPOUn3/8zKAOPNepyKC8ur08hX2P+pzqnfq0aNAP1U/u6fdU7/9aoBr7hIAA1/jFDDmCxMHsBpEkaAjjKAZ2XnjskzcuH4tKcaKce/RKDoTBQ8GtGzal2WezJEOoFlSIegSJJEu2pIuBoybWX/+4RkIoCUm15Hy8k0YBugGLA8IwAL2Nspb2hhwIsBoxTzCAAEgwbRoNHI4cnplZdAjf0XRcDyGY9HRKykV2U/eWiKoshLmObZNo9MxZ5jOSWRTc8722ormo3gfqJ7Rd+O5dGW5nTQbSoZjsttlq6ENhWkkFmp7OxNO/l+XSS6WdBNOT+3/to0uV/R/t/rAAK1bUYGiOpGZKYLR4h5MbRVV812RwmJUMu5DMI+ftzcUti0DIYC/5EP/G4cJWIyzcq3nM8za0jxuF1yQDlzZSwqP0r3zi+x4LPKLQkJYipq7VmFqoQWj9wCc1EXOFTcFfaSwsWLaMY3IWvqUFH6aylDKM/ozyUez2fu+yj9Tf7+igNXiJl4ffaWRwGyBoIiS7SJrlMDgBt4hG2ZNNYw0l26jXeOUoTcP+lI6TxRoGRTY7SzVb508nO//+ZydfyrNdr/+4RkIACC0zbWe0YbnCjAWMJgwgAMIJkljzBpQJ6BItWBDAACPci6Fypp5Bg2MEQGAZGg6WEu0+/7vVmVfRXIoEKH5AJIEV7+mdrWhg2FVmlAYMycan0OWz7OQ1ZZVD02oo1/V//2AAJSQN1AQOFBVw4eikBYQUHBEjwFbAU12Op9xMaFQ4nx04vMOWJ4O3V6tLq/yTcOdlj06pttGKU2/tPy8yjGEUyZMsDoDMg6thkkFQqIhUMEoVeBqg4LJIfW+S0L0bPXyopIDGDwAOGTzyFDcTmTcxMX9q9imj220SVPT0Ok7MWXX/b6v9KfX64AHgJYAAyUwSWNAYCJTwx3NKDoKg8RiZpKpGbwtvJbC33m41G8LEbwFWkGCLiIiJCw1XKdzkZNEQ5CtMpyFIxiK7WaexHKH2smV0VnNYWasjohkqzMcCq7pua6+pzG/fv/+4RkMACDV1rHy/wocCWgWNZAIgAOWSMlL/UBgKECpAmGCAh0nF/9P9/o3+o10gVppAA2AHIzGJn45UgGk6yYs8gBFKa6iiLxSthoObsjX/0fX07AItANZqDWYy2sx1QU+OqigMZDlMoRSFjsC4EgEAy2j9LsWStqijVPdngyE9Wzubdi4veiClCOgkDzFBEceQHiClS57pLi5Z72jlj7vhMXeqREireohITZEiB8VokTPoSdf/fx/tKk1XXfP/H8io6q71f7eXZAFjVIFDL2uYJbtjSiSOoNh8IsKIa8ytx3hFC2GUAar8ubdwYd/ooHgAtAa5IkBmEeAaZghAKSCAEEXKhYceBD0hGmPnJHWvUoKpQEovTVHJEjbJEgY6iIkdTa8+Tas0iRI56NNRbe1Vj9qqtdm+7677tb5mTa3vkqzPM5jUzp0hCJANNvMqX/+4RkMACDMjdJM/gwwCcgmNVkYgIM7Nslj20BgJyBosWBmACG+Az3//rAICB3OvyAhDYUDAV2ypE867tdcKR5Kri+yQ6nT7NK3RT21XXaq20gAAQtJ9qgOz++gwLkGDI5861yNcRTLRwwwJLjNQcJ+YtCYBhm9P0wdmCorRQ8fcjQ5WqXG4rHHOggiHSPLqUFN/+48z+sQaLkfbd6U/N2Sr/Uo93vdS6niQw+eHGCqIiAQiX+3/93sUAywaMANICPwCo2xL0vrzwYeSZoxt+OpujUMp+5likn2dHdo67LlQBqNtdVDXDSgOD4nM/W4NCPTHxowoLAQkXxfZyWnOrGoAvxOZqAwgoGFEBpmSOoVFBgMAypM513SFcUEOT+L1J5hBcGziTuU0UjNyen1CTy5mGL1vD/Ij8o/L9/v/Hocuu8UfUlz7vYioBbgXoYSLH/+4RkOAADREjIy9sYYCbgaLE8QgANZSMjL2hhyJcBYxkBiAAsWeNrv0XJGObyYrqiy8edabz1KfsXGfHXaKP9n/+poB/rMqAB1CQNmMQFiYfIaJKARwUCpXMFfCPteqSuzJLlnVDZ7CKDCy0Mp9Doih64V0cH4hJRNcPwghAjHlrtarNz9eC67pRyz/tdon225pcx+86f0/Mj8qbR/dQYnvo73s7f56c/zs5lx/KwZygIoBawlQxc+OM1NVF25y2vRv0I35L/1emiv/F+hu9Dud9HxVUA37/gNrZCPAQtMUhVMGQQMCgFLZMta06jjRW/fv537mrtrh/ROPSOLuV6BR8s14cNczOjPdk8RhFomkC7NjsWks5LgWZVvvKeO0QJStt1TKI10rYdsjs59izubucOuR3iMeDMkf+FL8PMs+02VPQPvYKWZ8SCANECkg//+4RkPYEDqVdJQ6YccifAKMgkAgAMAP0mjphniJ2BYoDyiACocea+PadQly11JRV2/qV1/VRSj809dyw/6f2+qntvf1PSAKXHEjkHnDTFGAaDivFbcFSsqLXBw1EFR+hZhq+ixymlZm8Izx+QszKJTlxEV8VaZa5JnO+vvdysKXeNDU7eJ5e+VKRf3NLsCJLhjcZokPs/6enrn2P0IVHlnHvzPvJKTKcDQwUYpaEGR7W/cN85Wq5aWu+HkIQ9y09rx3gSq+8U+3/r0fb6lQAipGkcNj0awEyAA1EgBo4dbPDsSQsQgbSBAtEJ7qNwrUapVzRTLkHMnKlY1YpaclQ7MsifJiIjRpUshUzJPPHZeq2SekOGkDyNx2v0DAi7H0rGLJyLueI8IySOvbknAvntj8NgM7NY71Wuep0rI76UJ1ibstvaKqzuiHbVnURxKKz/+4RkQQHzETFJo6YZ4ivgOJAwQAALiLErbaRnCJyAYoCQAACxB/yi0af6HayxMaoAyStw4NoozTz8xUuVta9EXSnAo4mSGjEqpjGU2MSikZWloqEsXXBaxaT1uZzIqVmxFw4W2dzbjkQJnQDOl4rZcnzO4zjB/fepO2v8GTGdSar25ffr3ktG967/+QSiZ3isyk7VUMdehWUSLTU0fzt+zsLi1zV1WaEOj10f9l3p9idbM2oAtSWEEAcEmhoEPGQhC4EGzxGmgKkQNICQ4kErFZmOZQ4ZA658HD6wdiG1BvBMc1qFfqzi1AccbYheumbK06uMlGkvVQGw+r5n+0n237eAjR8zoL5rEda3xjvVj19OF8x+MBBU4GOKxfa9CLkF00+77BW+te23/c+zUWdr+l2cRR1dqd6KQImXEjA/XMNKMAEfOMvuEk1GpSlGVQv/+4RkTgGDDS/KW4YZYiOgGKAkAAAMGMknbZhliIaAotgwAAAf1nqKh0z4pqIXsURZKOqKDJy26ojJAeCHyFbJhUV0L0Bcc0sptHLMscJJ1ZAfchcnDwJq2kyyWmdzOLnY3bl9nPejVLVMMd6XB4yAgAhnqYLNRp7FLAzYwlVf7L9GrzCfyq3dWzfTp//v2VUFCrgAM3yE2oLzyBZKwauGEGp6qQ1lBDxpTAXoCuVheahjO87V2pBVQ1RiNoGHhnv6sYWl3JnClVAhRkuvylHLKE3sZXY/uSzjZ92ON8MmzJdn26XSbvSNSqglyUm8EqlhBQlh14q607XypFHqKob8s0l1NRYZ1Ab2qfVZ309g13ZXoTkgCUPGMI18BwqBEmnYoe2bT+zTYFmqPc2b2yh2CgQKziJuGhggDY/QcIIEzf0JEWhzR0TgLenh7usdex//+4RkYAEDCVpIQ5kYEiNgGHAIIgAMBJkWrjBnyJOAofBggADfNbXKn2w25NRoWAUcIIUg9cjgp8D92X31IxDytgIV6/myDI/QSkVrjma7gjGuQSbYPhZT77PTYi5f7tjfX9P0u9/9BfJ21bf5BUFDMoBhPSmp0aB5x5e64kqjs8YUL7NH+mEZ6y5CrWNnC0eDZtT1mc2h3zfQ1J7DhcEWNGYjkX1qQ82ImURxpVYVn59AoP0bx2TS0TKLoki9nDRYoTMvsIiuw+vXL6KnnH3kl3U5++WLn8BM2CbUSTzsdLswN+d2veGkaKCWH9bokuf+y+yy/TV6+u5yvE7UHse5EzMV4aoZ5iyuvtkRru0U6WJoq0sVFF6KUL7V5z6rP//QwCGVv/r0ACkgEiVQAO2yyMllINt/PiANkKQ3DgpZttmvvA4lC78QCgCYnBueiIf/+4RkcQDU7F3GM5lgAhugKKAYYwAO6XEljukBQHuBIwQhAAK4yOnS4ENZ8rGrNxVWOmyI1RntPuKRHEtihBCi5e9jr24SbbGf/aRy3VXAlOiZL/4jWajbfj4SvZIapvX572eNudhvzdU3tHdNUjdD4THkgAz7qjj302bmaUoMNS2v2UHH0ZP/jvZ6NtH/6tHklQImymAgBpoWQGZYgSYJ4ZZiQibGOsJqMgsmngGwDmMlGIOC0MzZVLFOAOPAIiDQY6cDExbyFgHMIGHCrEjxCiRrSOpVWEqi1mnu5XqBl2s1MQ7wLel1G22kNeiJXrNcqtRD7EYg3w186//zxURf3ezJN/TxdcXFLr8TJM2P4niPjmZvGpXJgAAMwgABJE7QgxagsFWilFCF6iy2td6b9f0VJb/6dX+yz///pAIwBtgy6mxGTIaRJ+5mXiSmW4L/+4RkXwGEMVpI29pBUCSgWOk8YQARkJUgz2mHyIACY0TzDEBYYMoV5gtBAGCsAucdGCS48KFT4FAoFAgOHCjaJTgszBiZoQCUBzUGTpcLvqQQ0d+rzrM0a+yhuotuybEjYo/SKS2wnTdW95++WrDNO3v2+5kfdabkCpw/f+IX8UFyJPtE5vL677sd9v9l7pbcx6z8p8tsrxbI/93JwQEjQRppsIxIKTSgkk/RlKO6zV4/o6k/C+iujToXfsoVNnnIs4tFvDEzGgMPAZcOL9C4BBqGEORBLZKHFonLgKB3EMoGPs3YdPN7dlGACuqNI4c1Xh0523EiTkkbIsWdFwni0FzNO0x0C0vStfZ5llF5vuXrO7Tmv9QdtQLXmzWNLeW+fDu8DNfTjXaa8jwZ1KW7QAAAWADI0fNEIENIvlnk1uQGlMYjqaV3r9Wv76BTt4//+4RkSQGTlT9IA9gxYCLAWMhhIQAPzWsbD/UBwHMBo6WAjACz7V0ACQCg2PQLpMV+DlT0hbTEQdTLIYwgKjBYBU1nZcKFNDgV1nBmplwbcM0IjCKWgwhYmpyLHi8IdM0mKitW7QPWH26HPKTHSQpjD3qNXx5BAtSqRfU3zBUFt/TIIIb0qdnq2ipSGlLfaYqf/pN5/mvuOblImqnquOf/W1JNAFBgB6WImxULGpB7O1VwfM3xPIpudWLbjE/un///8WUAEAiAAA1CcxIMOwCBDA0gDQwE8BEAIAeXGVzGYsz+Ca7yV68qnYrWoJo4UuiV/UyGXeFrNQLLWkvV10f++dsxsbtPQpKy1HE8bIRgyvuZPEWXu+59jjQkJGBgUvcxRyKpR3toQvhdLNjpB3Uu/p0uTXX0+WlzyTpUX3GABYAHKfgHSCAyxkovdt8WFyf/+4RkRoHT21xHS+YcciIAWMVgwQAQhXEdD20BAHoBosTxDAAUUabpV/T1e1FDf///9ns9QA6osNZCjU54C1z0o40Z1M1KDHhUxcGQGuvL2nQKH5YxhnIcmGW9jhaSYktq3aBUvYgwSWWI4eCxYYSRSaMa3IpWOEM6tRgwyaWhivZPawgu8HIfA4QzoHMXosqJXfeZ4zlLq7kiTbmZe5nabh01H7SjUo+q25q+kS2lh3FSkX0XKiB5AgXo1RIkasX63bE3xW2LraZdYnkJ1q/Hf/f/X2rF6QAClE1IAAGok2yYYA/IYMiAgXigAlPp7GTtMmERGAzESIlZQeKRVCSskimqoW6GcbqoyiE2chPT2KOf+ewIIqkr1sHUyoxBXyzKiOnQR3MKjqk9CWkR5s1I1+lEO8u6tTw2Vux1/LU2eHBLeXkoOjkdfC4AQAEJZRP/+4RkPIHTl1tI48YaYCAgSLU8YACNQTkjD2hhSJEB4oWBDABFmpdu5Qei2n8Xruzemx1H+++lv9m971f/6AB6ZgZXsXAWEGNTtMukAQlAMsV5oZ5I4A7I6QWGA8QIEB13c5l1Ag90KTAq7qWvKhmtyDaoIClxqQuirzYuD023HNJvPZd46Q1KOfjHdmXUp5Eh8LJaMmeLcyibdUH7Zxq5JTXwaA97yESRKSwOAkOw9G/1TmER7UonsYr5HJr5+23inQzFH9rtNf/R6/qVALcWADgnFDzIezK0SjCADwgBlNVjNq/UVdKInUoogAug04pnIWBNr0ggvHTZ9Wg2TQz1sAl402nJa6AsKjIOSiJcNlSBinTZFpkoXm8ODUhlNTNdepYPDR2OmRkVfKWk0L3z/kdjfPMdsmPCaFWTRCIzGKABADEMZbqFuW+vkT9X3a//+4RkQYHTml7Iw6Ya8CKgWLEcIgCO5XEijuTBiIwAosTAAAD+x6V7qNy7K3FszYn+6v/6dclUAEm4QD4jDzJQTzjCAQpcJYrOn9g+bkcooLVFXnYpydTaoUfjy/L369nPO61ls0XpbyrMvpO+Pg59r7c5RKsZCGeS22l5t7FS95rn/td9B6gt0vsannx5O3Wp5fw9XXz/OzubuNLbWvjsbf3tqe7m7Hlm38L+wSdgGavU5A64y49UjXVtjm36fs5mplVT8/xTmFN6WoZs/t9v6gA0ZGWfDPR6kPmJAMs5SL3MtXNImVYFA0CZRhVoeT2LFtMtNOQ9WN2GhY3HSpjIazSGyYydM7SIhKCnPylSyOFQzOn4osuL9yOA1PVm9DqRqb0oDCV0rwzllDEFjLrh7gRFMbIfKVftH7AASQABwySz19oeMbEixM6yY8yrf+H/+4RkP4EDT0NJI4kZ4iQAOLYMIAAMZNEnbqRniI0AY7BggACersdWza/W7Xebb/+7+9QDZjjUgY0xoYhhoYJAW/CCrqPDelcESjNxaGzbajSzHOtAS0lJizlzH5uXFqpFSZG+h5kSma7GpllOurOXva+rnrlSBwDd5a1zWFh8Zl87fNXx7RTCl5XCdDyUaBPPiF4v/ecBulNqctMwgOWMNIaiih6FL6U2U7v7d3q3/X+ijv7v/3ZimtUBlyyMwAABw8YGzBQLQI6j8W8T6TTIPCBA9aicdM9x5OJQVgb2mOObzqHFH16UpE51KtiVHZu5Ex7ZCcolhGCYvJHQ1zfnno8Vky0GXJTrokJTktVTzKrzmnHcsoU6ig3s9glVPGVzQvZS0AAlBcehZ9LGSCkKHwQYtbravr/b7/7PKO7vpT3///0tUA3HHIeHOZOZUEL/+4RkSwEDSlHJ42kZ8iJgKLUMAAANtTsnbjBnyJ+AI7AQiADXm7q+cmamB0b9csPFEEj5c9OXlzpchQlgqKLan2meikJUKcRQlCq4MIiwwxkV18yKkCMts6ZthnyiPkVzMpo0zMlM69ViOceFZ8RK3TnzmREal/EIwcKB/uB0IlDyaZ1whMgCjSZKBCq0dOCz1sithk68tj7v3qfZv5XoRxt1SO0bu2Kd1XYtbT00KgWdkQA/yeORDwMDTdJnRoAOcSgEzJY0w4mr4cloKYkGNbgLkGDboedhKXU9hNpqUBjU4FIxZh/jxVQ0ZzDGokOsV2cHDvF+5rxj84rGxsXrHv5FDW1BlR6pEc61VHV9jWLSm4bqG1WgQGHA+Yr0PRiW3Rkn0ZhueVjWXqvTo63XoxZCIVdV+W+/7Pq8Yw2jXDco+FCqWQ3NAIVXTpQVsCH/+4RkUAEDTFfIQ2YZciMgGIAkIAAL8QUSLmBgSI6A4TAwgABf8AhTUmZmb6uGFQVWpaqFAUCgJMzUvVequp+xxsMTVYzBmICBgP/msNYzMWxlqTal+pVmAj798QVkV400ViiuKCtWJNqBKK8Lv2OFhpRpomBUVgpig6Rln3lpL2y3lfxF3r3bcr53rcp/92j6LP5aAQ4TPMclDazcauD9ENgUu1LGNtzGxKO1J02iXQPBIClgmAgKFQFhUVFBY1GEQlhMzQFRY1i+AgkIzJkFhcMuq5YJs14CFm/8WJAUKixo0DIoDhoKsBixDmYpxYV/+LC4qK/9AMiQ1//x4saH1N+oWF///+oVYkZVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+4RkXg/ypgo5i3lgoCJgRoAYQgAAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU="), c => c.charCodeAt(0));
+        audioContext.decodeAudioData(datos.buffer).then(buffer => { latido = buffer; });
       }
 
       function playHeartSound(when, isFirstSound) {
-        const length = isFirstSound ? 0.150 : 0.095;
-        const peak = isFirstSound ? 0.95 : 0.60;
-
-        // Cuerpo grave: el golpe que se siente contra el pecho.
-        const thump = audioContext.createOscillator();
-        thump.type = "sine";
-        thump.frequency.setValueAtTime(isFirstSound ? 48 : 64, when);
-        thump.frequency.exponentialRampToValueAtTime(isFirstSound ? 30 : 42, when + length);
-        const thumpGain = audioContext.createGain();
-        thumpGain.gain.setValueAtTime(0.0001, when);
-        thumpGain.gain.exponentialRampToValueAtTime(peak, when + 0.014);
-        thumpGain.gain.exponentialRampToValueAtTime(0.0001, when + length);
-        thump.connect(thumpGain);
-        thumpGain.connect(audioBus);
-        thump.start(when);
-        thump.stop(when + length + 0.03);
-
-        // Turbulencia del cierre valvular: ruido filtrado, lo que da la textura
-        // sorda del sonido en lugar de un pitido limpio.
-        const closure = audioContext.createBufferSource();
-        closure.buffer = noiseBuffer;
-        closure.playbackRate.value = isFirstSound ? 1 : 1.35;
-        const band = audioContext.createBiquadFilter();
-        band.type = "bandpass";
-        band.frequency.value = isFirstSound ? 70 : 115;
-        band.Q.value = isFirstSound ? 1.2 : 1.7;
-        const closureGain = audioContext.createGain();
-        closureGain.gain.setValueAtTime(0.0001, when);
-        closureGain.gain.exponentialRampToValueAtTime(peak * 0.55, when + 0.009);
-        closureGain.gain.exponentialRampToValueAtTime(0.0001, when + length * 0.85);
-        closure.connect(band);
-        band.connect(closureGain);
-        closureGain.connect(audioBus);
-        closure.start(when);
-        closure.stop(when + length + 0.03);
+        if (!latido) return;
+        const golpe = audioContext.createBufferSource();
+        golpe.buffer = latido;
+        golpe.connect(audioBus);
+        golpe.start(when, isFirstSound ? 0 : .22, .22);
       }
 
       function soundEventTime(index, period) {

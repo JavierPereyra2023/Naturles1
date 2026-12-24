@@ -882,7 +882,7 @@ class Component extends DCLogic {
     if (this.r.time.current && document.activeElement !== this.r.time.current) this.r.time.current.value = h;
   }
 
-  /* ---------- sonido ambiente sintetizado ---------- */
+  /* ---------- ambiente y respaldo local ---------- */
   crearSonido() {
     const AC = window.AudioContext || window.webkitAudioContext;
     const ac = new AC();
@@ -914,14 +914,17 @@ class Component extends DCLogic {
     // (CC BY 4.0, Work With Sounds / Konrad Gutkowski) y agua blanca al pie de una cascada
     // (CC BY-SA 3.0, Benzband). Si no cargan, siguen sonando las capas sintetizadas.
     const grabacion = archivo => {
-      const src = new URL('audio/' + archivo, location.href).href;
+      const src = new URL(archivo, location.href).href;
       const g = { els: [0, 1].map(() => { const e = new Audio(src); e.preload = 'auto'; e.volume = 0; return e; }), act: 0, vol: 0, meta: 0, ok: true, cruce: -1 };
       g.els.forEach(e => e.addEventListener('error', () => { g.ok = false; }));
       return g;
     };
-    this.gTurbina = grabacion('turbina-francis.mp3');
-    this.gAgua = grabacion('agua-cascada.mp3');
-    this.grabaciones = [this.gTurbina, this.gAgua];
+    this.gTurbina = grabacion('audio/turbina-francis.mp3');
+    this.gAgua = grabacion('audio/agua-cascada.mp3');
+    this.campo = grabacion('../assets/ambiente/campo.mp3');
+    this.grillos = grabacion('../assets/ambiente/noche.mp3');
+    this.lluvia = grabacion('../assets/ambiente/lluvia.mp3');
+    this.grabaciones = [this.gTurbina, this.gAgua, this.campo, this.grillos, this.lluvia];
     // Dos copias se relevan con un fundido corto al final de cada vuelta: el bucle no tiene cortes.
     this.relevo = setInterval(() => {
       const FUNDIDO = .45;
@@ -929,7 +932,7 @@ class Component extends DCLogic {
         if (!g.ok) continue;
         g.vol += (g.meta - g.vol) * .12;
         const [a, b] = [g.els[g.act], g.els[1 - g.act]];
-        if (!this.soundOn || g.vol < .003) { g.els.forEach(e => { if (!e.paused) e.pause(); }); g.cruce = -1; continue; }
+        if (!this.soundOn || document.hidden || g.vol < .003) { g.els.forEach(e => { if (!e.paused) e.pause(); }); g.cruce = -1; continue; }
         if (a.paused) a.play().catch(() => {});
         const resta = a.duration - a.currentTime;
         if (g.cruce < 0 && resta < FUNDIDO) { g.cruce = 0; b.currentTime = 0; b.play().catch(() => {}); }
@@ -940,39 +943,6 @@ class Component extends DCLogic {
         } else a.volume = g.vol;
       }
     }, 50);
-    this.bichos = setInterval(() => {
-      if (!this.ac || this.ac.state !== 'running') return;
-      if(this.rain) return; const n = this.noche || 0;
-      if (n < 0.5) { if (Math.random() < 0.55) this.trino(); }
-      else if (Math.random() < 0.8) this.grillo();
-    }, 950);
-  }
-
-  trino() {
-    const ac = this.ac, t0 = ac.currentTime, n = 2 + ((Math.random() * 3) | 0);
-    for (let i = 0; i < n; i++) {
-      const o = ac.createOscillator(); o.type = 'sine';
-      const g = ac.createGain(), t = t0 + i * 0.13, f0 = 1700 + Math.random() * 1300;
-      o.frequency.setValueAtTime(f0, t);
-      o.frequency.linearRampToValueAtTime(f0 * (1.1 + Math.random() * 0.5), t + 0.06);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.055, t + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.12);
-    }
-  }
-
-  grillo() {
-    const ac = this.ac, t0 = ac.currentTime;
-    for (let i = 0; i < 4; i++) {
-      const o = ac.createOscillator(); o.type = 'triangle';
-      o.frequency.value = 4300 + Math.random() * 500;
-      const g = ac.createGain(), t = t0 + i * 0.075;
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.028, t + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.06);
-    }
   }
 
   audio(f) {
@@ -980,7 +950,12 @@ class Component extends DCLogic {
     const now = this.ac.currentTime;
     if (now - (this._lastA || 0) < 0.3) return;
     this._lastA = now;
-    this.gRain.gain.setTargetAtTime(this.rain ? .65 : 0,now,.35);
+    const noche = this.noche || 0;
+    const exterior = this.interior ? .08 : 1;
+    this.campo.meta = this.rain ? 0 : .25 * exterior * (1 - noche);
+    this.grillos.meta = this.rain ? 0 : .12 * exterior * noche;
+    this.lluvia.meta = this.rain ? .45 * exterior : 0;
+    this.gRain.gain.setTargetAtTime(this.rain && !this.lluvia.ok ? .65 : 0,now,.35);
     const real = this.gTurbina.ok && this.gAgua.ok, vert = Math.sqrt(this.stateWater.gate);
     // Turbinas: suenan sólo con unidades en servicio, más fuerte dentro de la sala o en las vistas de detalle.
     this.gTurbina.meta = f > 0 ? Math.min(1, (.3 + .7 * f) * (this.interior || this.vistaExpuesta ? .95 : .4)) : 0;
@@ -995,7 +970,7 @@ class Component extends DCLogic {
 
   componentWillUnmount() {
     if(this.resumeClock)document.removeEventListener('visibilitychange',this.resumeClock);
-    clearTimeout(this.muteTimer); if (this.bichos) clearInterval(this.bichos);
+    clearTimeout(this.muteTimer);
     if (this.relevo) clearInterval(this.relevo);
     if (this.quitarReanudar) this.quitarReanudar();
     if (this.grabaciones) this.grabaciones.forEach(g => g.els.forEach(e => { e.pause(); e.removeAttribute('src'); e.load(); }));
