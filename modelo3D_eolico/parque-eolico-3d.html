@@ -400,10 +400,7 @@ document.addEventListener('DOMContentLoaded', async function() {
       'Math.min(window.devicePixelRatio || 1, 1.75)',
       'Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.25 : 1.75)'
     );
-    template = template.replace(
-      "this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();",
-      "this.renderer.setSize(w, h); const compact = window.innerWidth < 700; const topBand = compact ? 155 : 0; const bottomBand = compact ? 225 : 0; const sceneH = Math.max(240, h - topBand - bottomBand); this.renderer.setScissorTest(compact); this.renderer.setViewport(0, bottomBand, w, sceneH); this.renderer.setScissor(0, bottomBand, w, sceneH); this.camera.aspect = w / sceneH; this.camera.updateProjectionMatrix();"
-    );
+
 
     // ── Presupuesto gráfico para teléfonos ──
     // Medido sobre la escena real (lienzo de 375x690, render directo, 40 frames):
@@ -534,6 +531,24 @@ document.addEventListener('DOMContentLoaded', async function() {
       @media (min-width: 701px) and (max-height: 620px) { .ni-eolico { top: 84px; width: 196px !important; } }
       @media (max-width: 700px) { .ni-eolico { right: auto; left: 10px; top: 170px; } }
       @media (max-width: 700px) and (max-height: 620px) { .ni-eolico { left: auto; right: 10px; top: auto; bottom: 10px; } }
+          [data-dc-tpl="17"],[data-dc-tpl="53"] {display:none!important}
+      @media(max-width:700px){
+        [data-dc-tpl="7"]{display:none!important}
+        [data-dc-tpl="10"]{width:100%!important}
+        [data-dc-tpl="12"]{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+        #natura-model-nav{top:60px}
+        .natura-model-nav-button{min-height:34px;padding:5px;font-size:9px}
+        .ni-eolico{left:10px;right:auto;top:62px;bottom:auto}
+        .natura-model-standalone .ni-eolico{top:102px}
+        [data-dc-tpl="18"]{width:auto!important;right:10px!important;max-height:46vh!important;padding:8px 10px!important;gap:4px!important}
+        [data-dc-tpl="19"]{gap:0!important}
+        [data-dc-tpl="23"]{min-height:34px!important}
+        [data-dc-tpl="42"]{font-size:19px!important}
+        body:not(.datos-viento) :is([data-dc-tpl="24"],[data-dc-tpl="44"],[data-dc-tpl="45"]){display:none!important}
+        body.datos-viento [data-dc-tpl="18"]{padding-bottom:48px!important}
+        #datos-viento{display:block;position:fixed;right:20px;bottom:20px;z-index:100;background:#172637;color:white;border:1px solid #ffffff45;border-radius:6px;font:600 12px system-ui;padding:8px 12px}
+      }
+      @media(min-width:701px){#datos-viento{display:none}}
     </style>`;
     const standaloneControls = `<div id="natura-model-nav" aria-label="Navegación del modelo 3D">
       <a class="natura-model-nav-button" href="../unidades/fisica/energia/eolica.html#simulador-3d">← Volver a Energía Eólica</a>
@@ -589,6 +604,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   }
   function curva(T, pts, cerrada) { return new T.CatmullRomCurve3(pts, !!cerrada, 'catmullrom', 0.12); }
 
+  var rotulos = [], etiquetasActivas = false;
   function rotulo(T, padre, texto, desde, hasta, alto) {
     var c = document.createElement('canvas'), g = c.getContext('2d'), f = '600 44px Inter, Helvetica, Arial, sans-serif';
     g.font = f; c.width = Math.ceil(g.measureText(texto).width) + 48; c.height = 76;
@@ -602,6 +618,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     var l = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(desde[0], desde[1], desde[2]), new T.Vector3(hasta[0], hasta[1], hasta[2])]),
       new T.LineBasicMaterial({ color: 0xffd38a, transparent: true, opacity: 0.8, depthTest: false, fog: false }));
     l.renderOrder = 29; padre.add(l);
+    s.visible = l.visible = etiquetasActivas;
+    rotulos.push(s, l);
     return s;
   }
   function letra(T, txt) {
@@ -824,21 +842,42 @@ document.addEventListener('DOMContentLoaded', async function() {
         '.ni-panel summary{margin-top:7px;padding:3px 0;cursor:pointer;font-weight:600;color:#ffd38a}' +
         '.ni-panel ol{margin:5px 0 0;padding-left:18px}.ni-panel li{margin:0 0 4px}.ni-panel .ni-nota{margin:7px 0 0;font-size:11.5px;color:rgba(244,241,234,.7)}' +
         '@media(max-width:700px){.ni-panel{width:188px;padding:8px 10px;font-size:12px}.ni-panel h3{font-size:12px;margin-bottom:5px}.ni-panel canvas{height:36px}.ni-panel details[open]{max-height:190px;overflow:auto}}';
+      st.textContent += '.ni-panel{padding:0;max-width:calc(100vw - 24px);max-height:60vh;overflow:hidden;overscroll-behavior:contain}' +
+        '.ni-panel:not(:has(details[open])){width:max-content}' +
+        '.ni-panel summary,.ni-panel .ni-labels{margin:0;padding:10px;cursor:pointer;font:600 12px/18px system-ui;color:white}' +
+        '.ni-panel summary{padding-right:96px}.ni-panel .ni-labels{position:absolute;right:0;top:0;border:0;border-left:1px solid #ffffff40;background:transparent;width:86px}' +
+        '.ni-panel .ni-labels[aria-pressed=true]{color:#ffda96;background:#ffbb3326}' +
+        '.ni-panel .ni-contenido{padding:8px 12px 12px;max-height:32vh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box}.ni-panel details[open]{max-height:none;overflow:visible}' +
+        '@media(max-width:700px){.ni-panel{width:min(286px,calc(100vw - 24px))}}';
       document.head.appendChild(st);
     }
     function el(t, txt, c) { var e = document.createElement(t); if (txt) e.textContent = txt; if (c) e.className = c; return e; }
     var p = el('section', '', 'ni-panel'); p.hidden = true; p.setAttribute('aria-label', o.titulo);
     if (o.clase) p.classList.add(o.clase);
-    p.appendChild(el('h3', o.titulo));
-    var c = el('canvas'); c.width = 512; c.height = 116; c.setAttribute('role', 'img'); c.setAttribute('aria-label', o.pie); p.appendChild(c);
-    var pie = el('p', o.pie, 'ni-pie'); p.appendChild(pie);
-    var d = el('details'), l = el('ol'); d.open = window.innerWidth > 1100; d.appendChild(el('summary', '¿Cómo funciona?'));
-    o.pasos.forEach(function (s) { l.appendChild(el('li', s)); }); d.appendChild(l); d.appendChild(el('p', o.nota, 'ni-nota')); p.appendChild(d);
+    var d = el('details'), l = el('ol'), contenido = el('div', '', 'ni-contenido');
+    d.appendChild(el('summary', 'Cómo funciona'));
+    p.appendChild(d);
+    var etiquetas = el('button', 'Etiquetas', 'ni-labels');
+    etiquetas.type = 'button';
+    function rotular(valor) {
+      etiquetasActivas = valor;
+      etiquetas.setAttribute('aria-pressed', String(valor));
+      rotulos.forEach(function (objeto) { objeto.visible = valor; });
+    }
+    rotular(false);
+    etiquetas.onclick = function () { rotular(!etiquetasActivas); };
+    p.appendChild(etiquetas);
+    d.appendChild(contenido);
+    contenido.appendChild(el('h3', o.titulo));
+    var c = el('canvas'); c.width = 512; c.height = 116; c.setAttribute('role', 'img'); c.setAttribute('aria-label', o.pie); contenido.appendChild(c);
+    var pie = el('p', o.pie, 'ni-pie'); contenido.appendChild(pie);
+
+    o.pasos.forEach(function (s) { l.appendChild(el('li', s)); }); contenido.appendChild(l); contenido.appendChild(el('p', o.nota, 'ni-nota'));
     document.body.appendChild(p);
     var g = c.getContext('2d'), h = [], ac = 0, COL = ['#ffb43a', 'rgba(127,205,255,.55)', 'rgba(255,150,190,.5)'];
     return {
       el: p,
-      mostrar: function (v) { p.hidden = !v; if (!v) h = []; },
+      mostrar: function (v) { if (!v && !p.hidden) { h = []; d.open = false; rotular(false); } p.hidden = !v; },
       dibujar: function (dt, vals, texto) {
         if (p.hidden) return;
         if (texto && pie.textContent !== texto) pie.textContent = texto;
@@ -888,6 +927,16 @@ document.addEventListener('DOMContentLoaded', async function() {
     doc.body.insertAdjacentHTML('beforeend', standaloneControls);
     if (window.self === window.top) doc.documentElement.classList.add('natura-model-standalone');
     document.documentElement.replaceWith(doc.documentElement);
+    const datos = document.createElement('button');
+    datos.id = 'datos-viento';
+    datos.textContent = 'Datos';
+    datos.setAttribute('aria-expanded','false');
+    datos.onclick = () => {
+      const ver = document.body.classList.toggle('datos-viento');
+      datos.setAttribute('aria-expanded',String(ver));
+      datos.textContent = ver ? 'Cerrar' : 'Datos';
+    };
+    document.body.append(datos);
     ambienteNatural("viento", "el viento y las aspas");
 
     // Resolve page-frame markers: mint this document's own blob for each

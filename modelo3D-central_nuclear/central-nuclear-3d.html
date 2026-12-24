@@ -118,6 +118,16 @@
     .status{font-size:8px}
     .modes button,.scene-button{font-size:10px;padding:6px 8px}
   }
+  header,.hint{display:none}
+  #ambiente-natural{top:auto!important;bottom:10px}
+  .info{max-width:calc(100vw - 76px)}
+  .info[open]{max-height:28vh;overflow:auto}
+  .controls{top:12px;padding:5px;gap:4px}
+  .info summary{cursor:pointer;font:600 12px/20px system-ui}
+  .info[open] summary{margin-bottom:10px}
+  .info:not([open]){width:max-content;padding:9px 12px}
+  @media(max-width:760px){.ni-nuclear{top:132px}}
+  @media(max-width:360px){.modes button,.scene-button{padding:5px;font-size:9px}}
 </style>
 </head>
 <body>
@@ -139,11 +149,12 @@
       <select id="sector-select"><option value="">Vista general · Central y ciudad</option></select>
     </div>
   </div>
-  <div class="info">
+  <details class="info">
+    <summary>Sobre este sector</summary>
     <p class="tag" id="tag">Recorrido</p>
     <h2 id="title">Vista general</h2>
     <p id="desc">La central convierte el calor de la fisión en electricidad mediante tres circuitos de agua. La red lleva esa electricidad hasta la ciudad.</p>
-  </div>
+  </details>
 </aside>
 <div class="stage-wrap">
   <three-d-stage id="stage" name="central-nuclear" background="#0b1822"></three-d-stage>
@@ -195,6 +206,7 @@
   }
   function curva(T, pts, cerrada) { return new T.CatmullRomCurve3(pts, !!cerrada, 'catmullrom', 0.12); }
 
+  var rotulos = [], etiquetasActivas = false;
   function rotulo(T, padre, texto, desde, hasta, alto) {
     var c = document.createElement('canvas'), g = c.getContext('2d'), f = '600 44px Inter, Helvetica, Arial, sans-serif';
     g.font = f; c.width = Math.ceil(g.measureText(texto).width) + 48; c.height = 76;
@@ -208,6 +220,8 @@
     var l = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(desde[0], desde[1], desde[2]), new T.Vector3(hasta[0], hasta[1], hasta[2])]),
       new T.LineBasicMaterial({ color: 0xffd38a, transparent: true, opacity: 0.8, depthTest: false, fog: false }));
     l.renderOrder = 29; padre.add(l);
+    s.visible = l.visible = etiquetasActivas;
+    rotulos.push(s, l);
     return s;
   }
   function letra(T, txt) {
@@ -430,21 +444,42 @@
         '.ni-panel summary{margin-top:7px;padding:3px 0;cursor:pointer;font-weight:600;color:#ffd38a}' +
         '.ni-panel ol{margin:5px 0 0;padding-left:18px}.ni-panel li{margin:0 0 4px}.ni-panel .ni-nota{margin:7px 0 0;font-size:11.5px;color:rgba(244,241,234,.7)}' +
         '@media(max-width:700px){.ni-panel{width:188px;padding:8px 10px;font-size:12px}.ni-panel h3{font-size:12px;margin-bottom:5px}.ni-panel canvas{height:36px}.ni-panel details[open]{max-height:190px;overflow:auto}}';
+      st.textContent += '.ni-panel{padding:0;max-width:calc(100vw - 24px);max-height:60vh;overflow:hidden;overscroll-behavior:contain}' +
+        '.ni-panel:not(:has(details[open])){width:max-content}' +
+        '.ni-panel summary,.ni-panel .ni-labels{margin:0;padding:10px;cursor:pointer;font:600 12px/18px system-ui;color:white}' +
+        '.ni-panel summary{padding-right:96px}.ni-panel .ni-labels{position:absolute;right:0;top:0;border:0;border-left:1px solid #ffffff40;background:transparent;width:86px}' +
+        '.ni-panel .ni-labels[aria-pressed=true]{color:#ffda96;background:#ffbb3326}' +
+        '.ni-panel .ni-contenido{padding:8px 12px 12px;max-height:32vh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box}.ni-panel details[open]{max-height:none;overflow:visible}' +
+        '@media(max-width:700px){.ni-panel{width:min(286px,calc(100vw - 24px))}}';
       document.head.appendChild(st);
     }
     function el(t, txt, c) { var e = document.createElement(t); if (txt) e.textContent = txt; if (c) e.className = c; return e; }
     var p = el('section', '', 'ni-panel'); p.hidden = true; p.setAttribute('aria-label', o.titulo);
     if (o.clase) p.classList.add(o.clase);
-    p.appendChild(el('h3', o.titulo));
-    var c = el('canvas'); c.width = 512; c.height = 116; c.setAttribute('role', 'img'); c.setAttribute('aria-label', o.pie); p.appendChild(c);
-    var pie = el('p', o.pie, 'ni-pie'); p.appendChild(pie);
-    var d = el('details'), l = el('ol'); d.open = window.innerWidth > 1100; d.appendChild(el('summary', '¿Cómo funciona?'));
-    o.pasos.forEach(function (s) { l.appendChild(el('li', s)); }); d.appendChild(l); d.appendChild(el('p', o.nota, 'ni-nota')); p.appendChild(d);
+    var d = el('details'), l = el('ol'), contenido = el('div', '', 'ni-contenido');
+    d.appendChild(el('summary', 'Cómo funciona'));
+    p.appendChild(d);
+    var etiquetas = el('button', 'Etiquetas', 'ni-labels');
+    etiquetas.type = 'button';
+    function rotular(valor) {
+      etiquetasActivas = valor;
+      etiquetas.setAttribute('aria-pressed', String(valor));
+      rotulos.forEach(function (objeto) { objeto.visible = valor; });
+    }
+    rotular(false);
+    etiquetas.onclick = function () { rotular(!etiquetasActivas); };
+    p.appendChild(etiquetas);
+    d.appendChild(contenido);
+    contenido.appendChild(el('h3', o.titulo));
+    var c = el('canvas'); c.width = 512; c.height = 116; c.setAttribute('role', 'img'); c.setAttribute('aria-label', o.pie); contenido.appendChild(c);
+    var pie = el('p', o.pie, 'ni-pie'); contenido.appendChild(pie);
+
+    o.pasos.forEach(function (s) { l.appendChild(el('li', s)); }); contenido.appendChild(l); contenido.appendChild(el('p', o.nota, 'ni-nota'));
     document.body.appendChild(p);
     var g = c.getContext('2d'), h = [], ac = 0, COL = ['#ffb43a', 'rgba(127,205,255,.55)', 'rgba(255,150,190,.5)'];
     return {
       el: p,
-      mostrar: function (v) { p.hidden = !v; if (!v) h = []; },
+      mostrar: function (v) { if (!v && !p.hidden) { h = []; d.open = false; rotular(false); } p.hidden = !v; },
       dibujar: function (dt, vals, texto) {
         if (p.hidden) return;
         if (texto && pie.textContent !== texto) pie.textContent = texto;

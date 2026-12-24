@@ -376,7 +376,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         width: calc(100% - var(--side)) !important;
         height: calc(100% - var(--bar) - var(--sheet)) !important;
       }
-      three-d-stage + div { margin-left: var(--side); }
+      three-d-stage + div { display:none!important; }
       #natura-controls-toggle {
         position: fixed; z-index: 8; left: 12px; bottom: 10px;
         height: 42px; padding: 0 15px; cursor: pointer;
@@ -599,7 +599,7 @@ class Component extends DCLogic {
     this.aperturaObj = (this.props.aperturaInicial ?? 65) / 100;
     this.hora = this.props.horaInicial ?? 10;
     this.auto = !!this.props.cicloAutomatico;
-    this.mode='real'; this.closeUp=false; this.labelsOn=true;
+    this.mode='real'; this.closeUp=false; this.labelsOn=false;
     this.limits=[1,1,1];
     this.level=18; this.area=60000;
     this.efficiency=.9; this.manual=false; this.release=0;
@@ -1148,6 +1148,7 @@ class Component extends DCLogic {
       this.r.stage.current.nextElementSibling.firstElementChild.textContent=name+(this.profile>=0?' · Unidad '+(unit+1):'');
       this.r.interior.current.textContent='Ver conjunto';
       this.mirar(...cameraPose);
+      if(info.hidden) ficha.open=false;
       info.hidden=false;info.style.borderLeftColor=color;
       infoTitle.textContent=name+(this.profile>=0?' · Unidad '+(unit+1):'');
       infoBody.textContent=desc;
@@ -1160,10 +1161,12 @@ class Component extends DCLogic {
       button(stepBar,'→ '+lessons[next][0],()=>writeLesson(next,unit));
     };
     const info=el('aside',stage.parentElement,'','lab-info');this.info=info;info.hidden=true;
-    const infoTitle=el('strong',info);
-    button(info,'Cerrar',()=>info.hidden=true);
-    const infoBody=el('div',info);
-    const stepBar=el('div',info,'','lab-steps');
+    const ficha=el('details',info);
+    const infoTitle=el('summary',ficha);
+    infoTitle.style.cssText='cursor:pointer;font-weight:700;padding:4px 0';
+    button(ficha,'Cerrar',()=>info.hidden=true);
+    const infoBody=el('div',ficha);
+    const stepBar=el('div',ficha,'','lab-steps');
     el('h3',guide,'Seguí la energía');
     ['Potencial gravitatoria','Hidráulica · presión y energía cinética','Mecánica · rotación','Eléctrica · inducción','Transporte · tensión y líneas','Uso y pérdidas · calor y sonido'].forEach((name,i)=>{
       const k=[0,1,2,4,8,-1][i];
@@ -1202,7 +1205,7 @@ class Component extends DCLogic {
     const labelsButton=button(nav,'Etiquetas',()=>{
       this.labelsOn=!this.labelsOn; labelsButton.setAttribute('aria-pressed',String(this.labelsOn));
     });
-    labelsButton.className='lab-toggle'; labelsButton.setAttribute('aria-pressed','true');
+    labelsButton.className='lab-toggle'; labelsButton.setAttribute('aria-pressed','false');
     // Sonido a la vista: agua y turbinas. Usa el mismo interruptor que la pestaña Escena.
     const sonidoButton=button(nav,'🔈 Sonido',()=>{ const b=this.r.sonido.current; if(b) b.click(); });
     sonidoButton.className='lab-toggle'; sonidoButton.setAttribute('aria-pressed','false');
