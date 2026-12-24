@@ -153,6 +153,11 @@
         height: clamp(500px, calc((100vw - 440px) * .62), 580px);
       }
     }
+    @media(max-width: 767px), (max-height:540px) and (pointer:coarse) {
+      .wind-model-actions {top:auto;bottom:max(10px,env(safe-area-inset-bottom));right:auto;left:max(10px,env(safe-area-inset-left))}
+      .wind-model-button {justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;background:#10243ded;font-size:0;gap:0}
+      .wind-model-button svg {width:20px;height:20px}
+    }
   </style>
   <link rel="stylesheet" href="../../../assets/backgrounds/backgrounds.css">
   <link rel="stylesheet" href="../../../assets/fisica/energia/energy-hero.css">
@@ -268,21 +273,20 @@
     </p>
     <div class="wind-model-shell" id="windModelShell">
       <div class="wind-model-actions">
-        <button type="button" class="wind-model-button wind-model-enter" id="windModelEnter" aria-controls="windModelFrame" aria-expanded="false">
-          <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+        <button type="button" class="wind-model-button wind-model-enter" id="windModelEnter" aria-label="Pantalla completa" aria-controls="windModelFrame" aria-expanded="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
           Pantalla completa
         </button>
-        <button type="button" class="wind-model-button wind-model-back" id="windModelBack" aria-controls="windModelFrame">
-          <span class="iconify" data-icon="lucide:arrow-left" data-width="14"></span>
-          Volver a la página
+        <button type="button" class="wind-model-button wind-model-back" id="windModelBack" aria-label="Volver a la página" aria-controls="windModelFrame">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg> Volver a la página
         </button>
       </div>
       <iframe
         id="windModelFrame"
         class="wind-model-frame"
-        src="../../../modelo3D_eolico/parque-eolico-3d.html?v=20261224a"
+        src="../../../modelo3D_eolico/parque-eolico-3d.html?v=20261224b"
         title="Modelo 3D interactivo de un parque eólico"
-        loading="lazy"
+        loading="eager"
         allow="fullscreen"
       ></iframe>
     </div>
@@ -522,15 +526,6 @@
   var frame = shell ? shell.querySelector('.wind-model-frame') : null;
   if(!shell || !enter || !back) return;
 
-  function syncCompactModel(){
-    if(!frame || !frame.contentDocument || !frame.contentDocument.documentElement) return;
-    frame.contentDocument.documentElement.classList.toggle('natura-model-compact', window.innerWidth < 768);
-  }
-
-  if(frame) frame.addEventListener('load', syncCompactModel);
-  window.addEventListener('resize', syncCompactModel, {passive:true});
-  syncCompactModel();
-
   if(frame && 'IntersectionObserver' in window){
     var modelVisibility = new IntersectionObserver(function(entries){
       entries.forEach(function(entry){
@@ -538,6 +533,10 @@
       });
     }, {rootMargin:'120px 0px', threshold:0.01});
     modelVisibility.observe(frame);
+    frame.addEventListener('load', function(){
+      modelVisibility.unobserve(frame);
+      modelVisibility.observe(frame);
+    });
   }
 
   enter.addEventListener('click', function(){
@@ -553,6 +552,7 @@
   function syncFullscreenState(){
     var active = document.fullscreenElement === shell || document.webkitFullscreenElement === shell;
     enter.setAttribute('aria-expanded', active ? 'true' : 'false');
+    if (active && frame.contentWindow) frame.contentWindow.postMessage({type:'natura:cerrar-datos'}, '*');
   }
   document.addEventListener('fullscreenchange', syncFullscreenState);
   document.addEventListener('webkitfullscreenchange', syncFullscreenState);

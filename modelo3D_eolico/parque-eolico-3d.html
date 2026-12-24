@@ -122,7 +122,7 @@ window.pistaNatural="SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYyLjMuMTAwAAAAAAAAAAAAAAD
 <body>
     <main>
   <div id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" sc-camel-view-box="0 0 200 200"><rect width="200" height="200" fill="#16324a"></rect><circle cx="100" cy="80" r="9" fill="#e8b46a"></circle><g stroke="#f4f1ea" stroke-width="7" stroke-linecap="round"><path d="M100 80 L100 34"></path><path d="M100 80 L140 103"></path><path d="M100 80 L60 103"></path></g><rect x="95" y="80" width="10" height="76" fill="#f4f1ea"></rect></svg></div>
-  <div id="__bundler_loading">Unpacking...</div>
+  <div id="__bundler_loading">Cargando el parque…</div>
 
   <script>
     
@@ -313,7 +313,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     });
 
     const uuids = Object.keys(manifest);
-    setStatus('Unpacking ' + uuids.length + ' assets...');
+    setStatus('Preparando el parque…');
 
     await Promise.all(uuids.map(async (uuid) => {
       const entry = manifest[uuid];
@@ -378,7 +378,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     // consumers read these Blobs directly. Survives the swap like the error sink.
     window.__resourceBlobs = resourceBlobs;
 
-    setStatus('Rendering...');
+    setStatus('Iniciando la vista 3D…');
     // Page uuids have no blob here — they ride inside about:blank#<uuid>
     // frame markers the pass below resolves after the swap.
     for (const uuid of uuids) {
@@ -395,6 +395,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     template = template.replace('Flujo ambiental', 'Cómo circula el viento');
     template = template.replace('Viento natural', 'Velocidad del viento');
     template = template.replace('línea AT → reductora → pueblo', 'línea de alta tensión → subestación que baja la tensión → pueblo');
+    template = template.replace('const c = this.chart; if (!c) return;', 'const c = this.chart; if (!c || !c.width) return;');
     template = template.replace('preserveDrawingBuffer: true', 'preserveDrawingBuffer: false');
     template = template.replace(
       'Math.min(window.devicePixelRatio || 1, 1.75)',
@@ -467,88 +468,34 @@ document.addEventListener('DOMContentLoaded', async function() {
         text-decoration: none; white-space: nowrap; cursor: pointer;
       }
       .natura-model-nav-button:hover { border-color: rgba(232,180,106,.75); background: rgba(37,31,25,.92); }
-      .natura-model-compact [data-dc-tpl="53"] { display: none !important; }
-      @media (max-width: 700px) {
-        .natura-model-standalone [data-dc-tpl="53"] { display: none !important; }
-        #natura-model-nav { top: 118px; width: calc(100% - 20px); }
-        .natura-model-nav-button { flex: 1; min-height: 44px; padding: 8px; font-size: 10px; white-space: normal; text-align: center; }
-        [data-dc-tpl="6"] { padding: 10px !important; gap: 8px !important; }
-        [data-dc-tpl="7"] { width: 42% !important; max-width: 155px !important; padding: 9px 10px 10px !important; gap: 3px !important; }
-        [data-dc-tpl="8"] { font-size: 10px !important; line-height: 1.25 !important; letter-spacing: .12em !important; }
-        [data-dc-tpl="9"] { font-size: 18px !important; line-height: 1.08 !important; }
-        [data-dc-tpl="10"] { width: 55% !important; gap: 5px !important; }
-        [data-dc-tpl="11"] { display: none !important; }
-        [data-dc-tpl="12"] { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; width: 100% !important; gap: 4px !important; }
-        [data-dc-tpl="13"], [data-dc-tpl="14"], [data-dc-tpl="15"], [data-dc-tpl="16"] {
-          min-height: 44px !important; padding: 7px 6px !important; font-size: 10px !important;
-          line-height: 1.12 !important; letter-spacing: .01em !important;
-        }
-        [data-dc-tpl="17"] { font-size: 10px !important; line-height: 1.25 !important; padding: 5px 7px !important; text-align: right !important; }
-        [data-dc-tpl="18"] {
-          left: 10px !important; right: 10px !important; bottom: 10px !important; width: auto !important;
-          max-height: 215px !important; overflow-y: auto !important;
-          padding: 12px !important; gap: 9px !important;
-          background: rgba(13,17,22,.96) !important; backdrop-filter: none !important;
-        }
-        [data-dc-tpl="19"], [data-dc-tpl="30"] { gap: 6px !important; }
-        [data-dc-tpl="21"], [data-dc-tpl="32"], [data-dc-tpl="40"] { font-size: 10px !important; letter-spacing: .12em !important; }
-        [data-dc-tpl="22"], [data-dc-tpl="33"] { font-size: 12px !important; }
-        [data-dc-tpl="23"], [data-dc-tpl="35"] { min-height: 44px !important; }
-        [data-dc-tpl="24"] { font-size: 10px !important; }
-        [data-dc-tpl="29"], [data-dc-tpl="30"], [data-dc-tpl="37"] { display: none !important; }
-        [data-dc-tpl="38"] { gap: 10px !important; }
-        [data-dc-tpl="42"] { font-size: 27px !important; }
-        [data-dc-tpl="44"] { height: 38px !important; }
-        [data-dc-tpl="45"] { gap: 7px !important; }
-        [data-dc-tpl="46"], [data-dc-tpl="50"] { padding: 6px 7px !important; }
-        [data-dc-tpl="47"], [data-dc-tpl="51"] { font-size: 9.5px !important; letter-spacing: .08em !important; }
-        [data-dc-tpl="48"] { font-size: 12px !important; }
-        [data-dc-tpl="52"] { font-size: 10px !important; }
-        [data-dc-tpl="53"] {
-          left: 10px !important; right: 10px !important; bottom: 8px !important; align-items: stretch !important;
-          gap: 3px !important; padding: 7px 9px !important; font-size: 8px !important; line-height: 1.25 !important;
-          letter-spacing: .02em !important; text-align: center !important;
-        }
+      #datos-viento {display:none}
+      .ni-eolico {right:20px;top:158px}
+      @media (max-width:767px), (max-height:540px) and (pointer:coarse) {
+        #cabecera-viento {padding:8px!important}
+        #cabecera-viento > :first-child, #camaras-viento > :first-child {display:none!important}
+        #camaras-viento {width:100%!important}
+        #camaras-viento > :nth-child(2) {display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important;width:100%}
+        #camaras-viento button {min-height:44px;font:600 10px/1.15 system-ui!important;letter-spacing:0!important;padding:4px!important}
+        #natura-model-nav {top:58px;width:calc(100% - 16px)}
+        .natura-model-nav-button {flex:1;min-height:34px;padding:5px;font-size:9px;white-space:normal;text-align:center}
+        .ni-eolico {left:8px;right:auto;top:60px}
+        .natura-model-standalone .ni-eolico {top:100px}
+        #panel-viento {position:fixed!important;left:auto!important;right:10px!important;bottom:66px!important;
+          width:min(320px,calc(100vw - 20px))!important;max-height:min(52vh,calc(100vh - 130px));
+          overflow:auto;overscroll-behavior:contain;padding:12px!important;z-index:10001;background:#101820f5!important}
+        body:not(.datos-viento) #panel-viento {display:none!important}
+        #panel-viento input {min-height:32px;min-width:0}
+        #panel-viento canvas {min-width:0}
+        #datos-viento {display:block;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));
+          z-index:10002;background:#10243ded;color:white;border:1px solid #ffffff59;border-radius:22px;
+          font:600 13px system-ui;padding:0 16px;min-height:44px;cursor:pointer}
+        #datos-viento[aria-expanded=true] {background:#006962}
+        #ambiente-natural {top:auto!important;bottom:max(12px,env(safe-area-inset-bottom));right:104px!important}
       }
-      @media (max-width: 700px) and (max-height: 620px) {
-        [data-dc-tpl="7"], [data-dc-tpl="17"], [data-dc-tpl="53"] { display: none !important; }
-        [data-dc-tpl="10"] { width: 100% !important; margin-left: auto !important; }
-        [data-dc-tpl="12"] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-        [data-dc-tpl="18"] { right: auto !important; bottom: 10px !important; width: min(310px, calc(100% - 20px)) !important; }
+      @media (min-width:768px) and (max-width:1020px) {
+        #cabecera-viento > :first-child {display:none!important}
+        #camaras-viento {margin-left:auto}
       }
-      @media (max-width: 1100px) { .natura-model-standalone [data-dc-tpl="17"] { display: none !important; } }
-      @media (min-width: 701px) and (max-width: 1100px) {
-        [data-dc-tpl="53"] { max-width: calc(100% - 400px) !important; }
-        [data-dc-tpl="53"], [data-dc-tpl="53"] * { white-space: normal !important; }
-      }
-      @media (min-width: 701px) and (max-height: 620px) {
-        [data-dc-tpl="7"], [data-dc-tpl="17"], [data-dc-tpl="53"] { display: none !important; }
-        [data-dc-tpl="18"] { width: 290px !important; bottom: 10px !important; max-height: calc(100% - 20px) !important; overflow-y: auto !important; }
-        [data-dc-tpl="10"] { margin-left: auto !important; }
-        #natura-model-nav { top: auto; bottom: 10px; left: auto; right: 20px; transform: none; }
-      }
-      .ni-eolico { right: 20px; top: 158px; }
-      @media (min-width: 701px) and (max-height: 620px) { .ni-eolico { top: 84px; width: 196px !important; } }
-      @media (max-width: 700px) { .ni-eolico { right: auto; left: 10px; top: 170px; } }
-      @media (max-width: 700px) and (max-height: 620px) { .ni-eolico { left: auto; right: 10px; top: auto; bottom: 10px; } }
-          [data-dc-tpl="17"],[data-dc-tpl="53"] {display:none!important}
-      @media(max-width:700px){
-        [data-dc-tpl="7"]{display:none!important}
-        [data-dc-tpl="10"]{width:100%!important}
-        [data-dc-tpl="12"]{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-        #natura-model-nav{top:60px}
-        .natura-model-nav-button{min-height:34px;padding:5px;font-size:9px}
-        .ni-eolico{left:10px;right:auto;top:62px;bottom:auto}
-        .natura-model-standalone .ni-eolico{top:102px}
-        [data-dc-tpl="18"]{width:auto!important;right:10px!important;max-height:46vh!important;padding:8px 10px!important;gap:4px!important}
-        [data-dc-tpl="19"]{gap:0!important}
-        [data-dc-tpl="23"]{min-height:34px!important}
-        [data-dc-tpl="42"]{font-size:19px!important}
-        body:not(.datos-viento) :is([data-dc-tpl="24"],[data-dc-tpl="44"],[data-dc-tpl="45"]){display:none!important}
-        body.datos-viento [data-dc-tpl="18"]{padding-bottom:48px!important}
-        #datos-viento{display:block;position:fixed;right:20px;bottom:20px;z-index:100;background:#172637;color:white;border:1px solid #ffffff45;border-radius:6px;font:600 12px system-ui;padding:8px 12px}
-      }
-      @media(min-width:701px){#datos-viento{display:none}}
     </style>`;
     const standaloneControls = `<div id="natura-model-nav" aria-label="Navegación del modelo 3D">
       <a class="natura-model-nav-button" href="../unidades/fisica/energia/eolica.html#simulador-3d">← Volver a Energía Eólica</a>
@@ -909,11 +856,17 @@ document.addEventListener('DOMContentLoaded', async function() {
     // preserve ordering (React before ReactDOM before Babel before text/babel).
     const doc = new DOMParser().parseFromString(template, 'text/html');
     doc.title = 'Parque Eólico Los Teros — modelo 3D interactivo';
+    // Identificar los grupos antes de que el motor convierta la plantilla en el modelo.
     const windRange = doc.querySelector('input[type="range"][max="3"]');
-    if (windRange) {
-      windRange.setAttribute('aria-label', 'Velocidad del viento');
-      windRange.setAttribute('aria-valuetext', 'Baja, media, alta o tormenta');
-    }
+    const panel = windRange.parentElement.parentElement;
+    panel.id = 'panel-viento';
+    const cabecera = panel.previousElementSibling;
+    cabecera.id = 'cabecera-viento';
+    const camaras = cabecera.lastElementChild;
+    camaras.id = 'camaras-viento';
+    camaras.lastElementChild.remove();
+    panel.nextElementSibling.remove();
+    windRange.setAttribute('aria-label', 'Velocidad del viento');
     const hourRange = doc.querySelector('input[type="range"][max="23.9"]');
     if (hourRange) {
       hourRange.setAttribute('aria-label', 'Hora del día, control visual');
@@ -931,11 +884,23 @@ document.addEventListener('DOMContentLoaded', async function() {
     datos.id = 'datos-viento';
     datos.textContent = 'Datos';
     datos.setAttribute('aria-expanded','false');
-    datos.onclick = () => {
-      const ver = document.body.classList.toggle('datos-viento');
+    datos.setAttribute('aria-controls','panel-viento');
+    function mostrarDatos(ver) {
+      document.body.classList.toggle('datos-viento', ver);
       datos.setAttribute('aria-expanded',String(ver));
       datos.textContent = ver ? 'Cerrar' : 'Datos';
-    };
+      if (ver) requestAnimationFrame(() => window.__eol?.resize());
+    }
+    datos.onclick = () => mostrarDatos(datos.getAttribute('aria-expanded') !== 'true');
+    document.addEventListener('pointerdown', event => {
+      if (document.body.classList.contains('datos-viento') && !event.target.closest('#panel-viento,#datos-viento')) mostrarDatos(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && document.body.classList.contains('datos-viento')) {
+        mostrarDatos(false);
+        datos.focus();
+      }
+    });
     document.body.append(datos);
     ambienteNatural("viento", "el viento y las aspas");
 
@@ -1022,12 +987,15 @@ document.addEventListener('DOMContentLoaded', async function() {
       }
     }
     window.addEventListener('message', function(event) {
+      if (event.source !== window.parent) return;
+      if (event.data?.type === 'natura:cerrar-datos') mostrarDatos(false);
       if (event.data && event.data.type === 'natura:model-visibility') {
         modelInViewport = event.data.active !== false;
         syncModelActivity();
       }
     });
     document.addEventListener('visibilitychange', syncModelActivity);
+    syncModelActivity();
   } catch (err) {
     setStatus('Error unpacking: ' + err.message);
     console.error('Bundle unpack error:', err);
